@@ -79,10 +79,7 @@ def errors(spec):
         "# Errors",
         about,
         f"```json\n{example(examples['invalid_parameter']['value'])}\n```",
-        table(
-            ("Field", "What it says"),
-            [(f"`{name}`", link(flat(field["description"]))) for name, field in fields],
-        ),
+        listing((f"`{name}`", link(flat(field["description"]))) for name, field in fields),
         "## All errors",
         table(
             ("Code", "Status", "What happened", "`retry`"),
@@ -148,13 +145,18 @@ def how_it_works(spec):
         "## Endpoints",
         f"They are all at `{server}`. "
         "Every parameter and field is in the [reference](reference/README.md).",
-        table(("Address", "What you get"), endpoints),
+        listing(endpoints),
     ]
     for name, text in rest:
         page += [f"## {name}", text]
         if name == "Errors":
             page += ["[All errors](errors.md)"]
     return join(page)
+
+
+def listing(rows):
+    """For two columns. GitBook puts a search box over a table, which only the errors need."""
+    return "\n".join(f"- {name}: {text}" for name, text in rows)
 
 
 def table(head, rows):

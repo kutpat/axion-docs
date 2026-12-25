@@ -19,19 +19,17 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
 }
 ```
 
-| Field | What it says |
-| --- | --- |
-| `type` | The place in the docs that explains this error. |
-| `title` | The error in a few words. Always the same for one `code`. |
-| `status` | The HTTP status. |
-| `code` | Which error it is. Check this one in your program. |
-| `reason` | For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role. |
-| `detail` | What happened this time. |
-| `what_to_do` | The next step. |
-| `retry` | Whether the same request can work later. |
-| `retry_after` | In how many seconds. Also in the header `Retry-After`. |
-| `event_number` | For `event_too_old`: where to go on. |
-| `request_id` | Name it when you ask support. |
+- `type`: The place in the docs that explains this error.
+- `title`: The error in a few words. Always the same for one `code`.
+- `status`: The HTTP status.
+- `code`: Which error it is. Check this one in your program.
+- `reason`: For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.
+- `detail`: What happened this time.
+- `what_to_do`: The next step.
+- `retry`: Whether the same request can work later.
+- `retry_after`: In how many seconds. Also in the header `Retry-After`.
+- `event_number`: For `event_too_old`: where to go on.
+- `request_id`: Name it when you ask support.
 
 ## All errors
 

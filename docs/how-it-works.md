@@ -10,19 +10,17 @@ The original messages and signals of Axion's analysts, for members' own software
 
 They are all at `https://api.axioncrypto.net`. Every parameter and field is in the [reference](reference/README.md).
 
-| Address | What you get |
-| --- | --- |
-| `GET /v1/stream` | Every event, the moment it happens |
-| `GET /v1/events` | The same on request |
-| `GET /v1/messages` | The messages of the last 30 days |
-| `GET /v1/messages/{id}` | One message |
-| `GET /v1/messages/{id}/images/{number}` | A picture from a message |
-| `GET /v1/signals` | Every signal that is waiting or open |
-| `GET /v1/signals/{id}` | One signal, with the messages it came from |
-| `GET /v1/analysts` | The analysts |
-| `GET /v1/me` | My key |
-| `GET /v1/status` | Whether everything runs |
-| `GET /v1/openapi.json` | This description |
+- `GET /v1/stream`: Every event, the moment it happens
+- `GET /v1/events`: The same on request
+- `GET /v1/messages`: The messages of the last 30 days
+- `GET /v1/messages/{id}`: One message
+- `GET /v1/messages/{id}/images/{number}`: A picture from a message
+- `GET /v1/signals`: Every signal that is waiting or open
+- `GET /v1/signals/{id}`: One signal, with the messages it came from
+- `GET /v1/analysts`: The analysts
+- `GET /v1/me`: My key
+- `GET /v1/status`: Whether everything runs
+- `GET /v1/openapi.json`: This description
 
 ## The words
 

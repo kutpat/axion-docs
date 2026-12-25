@@ -10,15 +10,13 @@ The API only reads. What your software does with a message or a signal is up to 
 
 ## Where to go
 
-| Page | What it is for |
-| --- | --- |
-| [Quick start](quick-start.md) | From a free test key to your first signal, also with an AI agent |
-| [Keys](keys.md) | The two kinds, and where the key goes |
-| [Messages and signals](messages-and-signals.md) | What you get, and how the two belong together |
-| [Staying connected](staying-connected.md) | Getting everything, also after an interruption |
-| [Errors](errors.md) | What each one means, and what to do about it |
-| [How the API works](how-it-works.md) | All endpoints, limits and test cases on one page |
-| [Reference](reference/README.md) | Every parameter and field, with examples |
+* [Quick start](quick-start.md): From a free test key to your first signal, also with an AI agent
+* [Keys](keys.md): The two kinds, and where the key goes
+* [Messages and signals](messages-and-signals.md): What you get, and how the two belong together
+* [Staying connected](staying-connected.md): Getting everything, also after an interruption
+* [Errors](errors.md): What each one means, and what to do about it
+* [How the API works](how-it-works.md): All endpoints, limits and test cases on one page
+* [Reference](reference/README.md): Every parameter and field, with examples
 
 ## How it works
 
@@ -29,15 +27,13 @@ The API only reads. What your software does with a message or a signal is up to 
 
 ## The words
 
-| Word | What it means here |
-| --- | --- |
-| Message | What an analyst wrote in Discord, word for word |
-| Signal | What Axion read from it, and how it goes on |
-| Event | Tells your program that a message or a signal is new or has changed |
-| Analyst | Writes the messages and gives the signals |
-| Member | Somebody with an Axion membership |
-| Test key | Free, and gets made-up messages and signals |
-| Live key | Comes with a paid membership, and gets the real ones |
+* **Message**: What an analyst wrote in Discord, word for word
+* **Signal**: What Axion read from it, and how it goes on
+* **Event**: Tells your program that a message or a signal is new or has changed
+* **Analyst**: Writes the messages and gives the signals
+* **Member**: Somebody with an Axion membership
+* **Test key**: Free, and gets made-up messages and signals
+* **Live key**: Comes with a paid membership, and gets the real ones
 
 ## For software
 

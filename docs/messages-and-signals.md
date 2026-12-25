@@ -53,26 +53,24 @@ The message comes first. The signal follows as soon as Axion has read it. If you
 
 ## What can happen
 
-| Event | What it tells you |
-| --- | --- |
-| `message.posted` | An analyst wrote something |
-| `message.edited` | The analyst changed the words or the pictures |
-| `message.deleted` | The analyst removed it |
-| `signal.created` | Axion has read a new signal |
-| `signal.updated` | Something about it changed. `changed` says what |
-| `signal.closed` | It started and is over |
-| `signal.cancelled` | It never started, or it was no signal after all |
+* `message.posted`: An analyst wrote something
+* `message.edited`: The analyst changed the words or the pictures
+* `message.deleted`: The analyst removed it
+* `signal.created`: Axion has read a new signal
+* `signal.updated`: Something about it changed. `changed` says what
+* `signal.closed`: It started and is over
+* `signal.cancelled`: It never started, or it was no signal after all
 
 A signal can be over at once. Then it comes as `signal.closed` or `signal.cancelled` without a `signal.created` before.
 
 ## The states of a signal
 
-| `status` | What it means |
-| --- | --- |
-| `waiting` | No entry has been reached yet |
-| `open` | At least one entry has been reached |
-| `closed` | It started and is over |
-| `cancelled` | It never started, or it was no signal after all |
+`status` says where a signal stands:
+
+* `waiting`: No entry has been reached yet
+* `open`: At least one entry has been reached
+* `closed`: It started and is over
+* `cancelled`: It never started, or it was no signal after all
 
 `end_reason` says why a signal is over.
 
