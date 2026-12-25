@@ -1,0 +1,13 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: Axion API
+  structure:
+    - type: space
+      key: api
+      title: Axion API
+      path: api
+      default: true
+      content:
+        directory: ./docs
+openapi:
+  axion-api: ./openapi/axion-api.json
