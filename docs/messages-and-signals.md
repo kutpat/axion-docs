@@ -25,7 +25,7 @@ Your program gets every message, also those that aren't about a signal: a though
 
 ## A signal
 
-A signal is what Axion read from one or more messages: coin, direction, entries, stop and targets. It is always complete. Whenever something changes, you get the whole signal as it stands then, so you never have to put it together from pieces. Shortened again:
+A signal is what Axion read from one or more messages: coin, direction, entries, stop and targets. It is always complete: every event about it brings the whole signal, so you never have to put it together from pieces. Shortened again:
 
 ```json
 {
@@ -81,6 +81,6 @@ A signal can be over at once. Then it comes as `signal.closed` or `signal.cancel
 * Prices are text, like `"0.0001234"`, so that no digit gets lost.
 * Times are in UTC.
 * `null` means that the analyst didn't say it, or that it hasn't happened yet.
-* `version` goes up with every change. If you have two copies of a message or signal, the higher one is newer.
+* If you have two copies of a message or signal, the one with the higher `version` is newer. To tell events apart, use their `number`: after an interruption, several can hold the same version.
 * The names of analysts can change. Their `id` stays.
 * Fields and events may be added. Let your program ignore what it doesn't know.

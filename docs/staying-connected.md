@@ -26,7 +26,7 @@ curl -N -H "Authorization: Bearer YOUR_KEY" "https://api.axioncrypto.net/v1/stre
 
 You first get everything you missed, in the right order, and then what is new. Numbers can be skipped, so a gap doesn't mean that something is missing.
 
-When you catch up, an event holds the message or signal as it stands now, not as it was then. Look at the signal's `status` before you do anything with it.
+When you catch up, an event holds the message or signal as it stands now, not as it was then. Look at the signal's `status` before you do anything with it. Several events can hold the same, so tell them apart by their `number`, not by the `version` of what is in them.
 
 ## Notice a dead connection
 
@@ -40,10 +40,19 @@ Before we close a connection, we say why in `connection.closing`. It has the sam
 
 A new stream begins with what comes next. If your program also needs the signals that are open right now:
 
-1. Load `/v1/signals`, and `/v1/messages` if you want them.
-2. Connect with `after` set to the `event_number` of the answer. With two answers, take the smaller one.
+1. Load `/v1/signals`, and `/v1/messages` if you want them. Long lists come in pages: as long as an answer has a `next_cursor`, ask again with `cursor` set to it.
+2. Connect with `after` set to the `event_number` of the answers. If they differ, take the smallest.
 
 This way nothing falls between the two steps.
+
+`/v1/signals` has the signals that are waiting or open. One that is no longer in it has ended, and `/v1/signals/{id}` says how.
+
+## When to load the list again
+
+If your program keeps its own list of messages or signals, load it again in two cases:
+
+* The error [`event_too_old`](errors.md#event_too_old) comes. The number is older than the [events we keep](how-it-works.md#how-long-things-are-kept), or it is from your other key. A program without a list simply goes on with the `event_number` in the error.
+* Messages or signals were off for a while and are back on. What happened in between [isn't sent later](how-it-works.md#when-something-is-off).
 
 ## Without an open connection
 

@@ -15,20 +15,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COPY = ROOT / "openapi" / "axion-api.json"
 
-# Titles for the pages of the reference. A group without one here keeps its own name.
-TITLES = {
-    "Live": "Live",
-    "What the analyst wrote": "Messages",
-    "The signal as we read it": "Signals",
-    "Around it": "Analysts, key and status",
-}
-
 # "Test it" waits for the end of an answer, and a stream has none.
 NOT_IN_THE_BROWSER = ["/v1/stream"]
 
 
 def take(source):
-    """A new copy of the description, with the few extras GitBook reads."""
+    """A new copy of the description, with the one extra GitBook reads."""
     if source.startswith(("http://", "https://")):
         asked = urllib.request.Request(source, headers={"User-Agent": "axion-docs"})
         with urllib.request.urlopen(asked, timeout=30) as answer:
@@ -36,8 +28,6 @@ def take(source):
     else:
         spec = json.loads(Path(source).read_text(encoding="utf-8"))
     spec["info"]["version"] = spec["info"]["version"].split("-")[0]
-    for tag in spec["tags"]:
-        tag["x-page-title"] = TITLES.get(tag["name"], tag["name"])
     for path in NOT_IN_THE_BROWSER:
         spec["paths"][path]["get"]["x-hideTryItPanel"] = True
     return spec

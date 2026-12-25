@@ -54,7 +54,7 @@ And this is the signal, shortened too:
 
 The connection stays open, because that is how your program gets the next one. Press Ctrl+C to end it.
 
-`simulate` plays a short story. There is one for [every case](how-it-works.md#trying-out-every-case) your program can meet. Without `simulate`, a test key gets new made-up messages and signals all the time.
+`simulate` plays a short story. There is one for [every case](how-it-works.md#trying-out-every-case) your program can meet. Without `simulate`, a test key gets new made-up messages and signals all the time, a few every minute.
 
 ## Write your program
 

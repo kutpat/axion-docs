@@ -4,7 +4,7 @@ description: What each one means, and what to do about it.
 
 # Errors
 
-Errors all have the same shape (`Problem`): what happened, what to do, whether trying again helps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person has to change something first. A program that waits for that asks every five minutes at most.
+Errors all have the same shape (`Problem`): what happened, what to do, whether trying again helps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person has to change something first, except for `event_too_old`, which a program can solve by itself. A program that waits for a person asks every five minutes at most.
 
 ```json
 {
@@ -12,7 +12,7 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
   "title": "A parameter isn't right",
   "status": 400,
   "code": "invalid_parameter",
-  "detail": "A parameter is unknown or has a value that isn't possible.",
+  "detail": "`limit` is `500`, but it has to be a whole number from 1 to 200.",
   "what_to_do": "Correct the parameter named in `detail`.",
   "retry": false,
   "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -27,7 +27,7 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
 - `detail`: What happened this time.
 - `what_to_do`: The next step.
 - `retry`: Whether the same request can work later.
-- `retry_after`: In how many seconds. Also in the header `Retry-After`.
+- `retry_after`: In how many seconds. Always there when `retry` is true, and also in the header `Retry-After`.
 - `event_number`: For `event_too_old`: where to go on.
 - `request_id`: Name it when you ask support.
 
@@ -45,7 +45,7 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
 | [`invalid_parameter`](#invalid_parameter) | 400 | A parameter isn't right | false |
 | [`not_found`](#not_found) | 404 | There is nothing here | false |
 | [`read_only`](#read_only) | 405 | This API only reads | false |
-| [`event_too_old`](#event_too_old) | 410 | That event is no longer kept | false |
+| [`event_too_old`](#event_too_old) | 410 | We can't go on from that number | false |
 | [`rate_limited`](#rate_limited) | 429 | Too many requests | true |
 | [`too_many_connections`](#too_many_connections) | 429 | Too many connections | true |
 | [`address_locked`](#address_locked) | 429 | Too many wrong keys | true |
@@ -125,7 +125,7 @@ A parameter is unknown or has a value that isn't possible.
 
 **There is nothing here** (404)
 
-The address or the id doesn't exist, or it is older than 30 days.
+The address or the id doesn't exist, or what it stood for is no longer kept.
 
 **What to do:** All endpoints are listed at [docs.axioncrypto.net](https://docs.axioncrypto.net).
 
@@ -139,9 +139,9 @@ The request used another method than GET.
 
 ## event_too_old <a href="#event_too_old" id="event_too_old"></a>
 
-**That event is no longer kept** (410)
+**We can't go on from that number** (410)
 
-Events are kept for 30 days, and the number you gave is older.
+The number is older than the events we keep, or it comes from the other kind of key: real and made-up events have numbers of their own.
 
 **What to do:** Load `/v1/messages` and `/v1/signals` again, then go on with `after` set to the `event_number` given here.
 
@@ -157,7 +157,7 @@ A key can make 60 requests a minute, up to 20 of them at once. Pictures are coun
 
 **Too many connections** (429)
 
-A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest.
+A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`.
 
 **What to do:** Wait `retry_after` seconds. After a lost connection, wait one second before the next attempt and twice as long after every failure, up to 30 seconds.
 

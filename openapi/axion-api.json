@@ -3,7 +3,7 @@
   "info": {
     "title": "Axion API",
     "summary": "Original messages and signals for members",
-    "description": "The original messages and signals of Axion's analysts, for members' own software. The API only\nreads. It never places a trade and suggests no position size.\n\n**The words.** A *message* is what an analyst wrote in Discord, word for word. A *signal* is\nwhat Axion read from it: coin, direction, entries, stop, targets, and how it ended. An *event*\nsays that one of them is new or has changed.\n\n**Keys.** Send your key as `Authorization: Bearer <key>`, never in an address. A *test key*\n(`axion_test_…`) is free and works with made-up data: the same endpoints, every object marked\n`test: true`, coins that exist at no exchange. A *live key* (`axion_live_…`) needs an active\nmembership with a payment on record. Both are made at https://axioncrypto.net/account/api. Keep the key in an\nenvironment variable, by convention `AXION_API_KEY`. In a web page only a test key works. With a\nlive key, let a server of your own ask and hand on what the page shows.\n\n**Getting everything.** Keep `/v1/stream` open and remember the `number` of the last event you\nhandled. After an interruption connect again with `after` set to it, and you get what you missed,\nup to 30 days back. Without `after` a stream begins with what comes next. If you also want what\nis already there, load `/v1/messages` and `/v1/signals` first, then connect with `after` set to\nthe smaller `event_number` of the answers you got. Programs that can't keep a connection open ask\n`/v1/events` instead. A small Python program that does all of this: https://github.com/kutpat/axion-api-example\n\n**How long things are kept.** Messages, events and ended signals: 30 days. Signals that are\nwaiting or open: as long as they are. Made-up data for test keys: two hours.\n\n**The stream** consists of server-sent events. Each has the lines `id` (the event's number),\n`event` (its type) and `data` (one line of JSON), and ends with an empty line. Three kinds have\nno `id`: `connection.opened` at the start, `connection.alive` every 15 seconds, and\n`connection.closing` before we close, with the reason, for example a membership that ended or a\nnewer stream with the same key, and whether to come back. If nothing arrives for 45 seconds, the\nconnection is broken: connect again. Wait one second first, and twice as long after every\nfailure, up to 30 seconds.\n\n**What `open` means.** Neither the analyst nor the market has ended the signal, as far as we\nknow. Analysts sometimes forget to end one; `last_message_at` says when they last wrote about\nit. What only the market shows, like a target or a stop, arrives minutes later.\n\n**Signatures.** With `signature` a program can check that a message or signal comes from Axion. It\nis `<key id>.<Ed25519 signature in base64url>`, made over the object without `signature`, written\nas JSON with the keys sorted at every level, no spaces, and characters outside ASCII as they are\n(RFC 8785). Public keys, in base64url: `live1` is `3V7ssJy3HMo1gtDur6eATlP_NbCk7waikRe6hvtLh9Y`, and `test`, for\nmade-up data, is `9W054dIMSBwh3M6IWYlUxQJ2dStrwl7lwCgkvMUNVTg`. A new key gets a new id and is listed here.\n\n**Limits.** 60 requests a minute for each key, up to 20 of\nthem at once; pictures are counted separately with the same numbers. Every answer says in\n`X-RateLimit-Remaining` how many are possible right now. 2 streams can\nbe open for each key. Opening one counts as a request, and\n10 in a minute are the most.\n\n**Errors** all have the same shape (`Problem`): what happened, what to do, whether trying again\nhelps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person\nhas to change something first. A program that waits for that asks every five minutes at most.\n\n**Trying out every case.** With a test key, every endpoint that needs a key takes\n`simulate=<error code>` and answers with that error, even with one it never gives by itself.\n`/v1/stream` and `/v1/events` also take the name of a short story, which always goes the same way:\n\n- `message_posted`: a message with a picture.\n- `message_edited`: a message, then the analyst changes it.\n- `message_deleted`: a message, then the analyst removes it.\n- `signal_created`: a message, then the signal Axion read from it.\n- `signal_updated`: a signal that changes in every way there is and stays open.\n- `signal_closed`: a signal that reaches its first target and then its stop.\n- `signal_cancelled`: a signal whose entry is never reached.\n- `connection_closing`: like `signal_closed`, but after two events the stream ends with `connection.closing`. Connect again with the last number and you get the rest.\n- `connection_lost`: the same, but the connection breaks without a word.\n- `bad_signature`: a message, then a signal with a wrong signature. A program that checks signatures leaves it out.\n\nEvery story has event numbers of its own, beginning with 1, so leave `after` out. When it is\ntold, the stream stays open and quiet. `/v1/events` tells it all at once, with everything as it\nstands at the end. Its messages, signals and pictures can also be loaded one by one.\n\n**What can change.** Fields, event types and words (another `end_reason`, for example) may be\nadded to `/v1`; ignore what you don't know. Nothing is removed and nothing gets another meaning.\n",
+    "description": "The original messages and signals of Axion's analysts, for members' own software. The API only\nreads. It never places a trade and suggests no position size.\n\n**The words.** A *message* is what an analyst wrote in Discord, word for word. A *signal* is\nwhat Axion read from it: coin, direction, entries, stop, targets, and how it ended. An *event*\nsays that one of them is new or has changed.\n\n**Keys.** Send your key as `Authorization: Bearer <key>`, never in an address. A *test key*\n(`axion_test_…`) is free and works with made-up data: the same endpoints, every object marked\n`test: true`, coins that exist at no exchange. A *live key* (`axion_live_…`) needs an active\nmembership with a payment on record. Both are made at https://axioncrypto.net/account/api. Keep the key in an\nenvironment variable, by convention `AXION_API_KEY`. In a web page only a test key works. With a\nlive key, let a server of your own ask and hand on what the page shows.\n\n**Getting everything.** Keep `/v1/stream` open and remember the `number` of the last event you\nhandled. After an interruption connect again with `after` set to it, and you get what you missed,\nup to 30 days back. Each of these events holds the message or signal as it stands now, so several\ncan hold the same. Without `after` a stream begins with what comes next. If you also want what is\nalready there, load `/v1/messages` and `/v1/signals` first, page by page as long as there is a\n`next_cursor`, then connect with `after` set to the smallest `event_number` of all these answers.\nPrograms that can't keep a connection open ask `/v1/events` instead. A small Python program that\ndoes all of this: https://github.com/kutpat/axion-api-example\n\n**When something is off.** Axion can switch messages or signals off for a while. The stream stays\nopen and says so at once in `connection.alive`; `/v1/events` says it in every answer. What happens\nmeanwhile isn't sent later, so load `/v1/messages` or `/v1/signals` again once they are back `on`.\n\n**How long things are kept.** Messages, events and ended signals: 30 days. Signals that are\nwaiting or open: as long as they are. Made-up data for test keys: two hours.\n\n**The stream** consists of server-sent events. Each has the lines `id` (the event's number),\n`event` (its type) and `data` (one line of JSON), and ends with an empty line. Three kinds have\nno `id`: `connection.opened` at the start, `connection.alive` when nothing else came for 15\nseconds, and `connection.closing` before we close, with the reason, for example a membership that\nended or a newer stream with the same key, and in `retry` whether to come back. If nothing arrives\nfor 45 seconds, the connection is broken: connect again. Wait one second first, and twice as long\nafter every failure, up to 30 seconds.\n\n**What `open` means.** Neither the analyst nor the market has ended the signal, as far as we\nknow. Analysts sometimes forget to end one; `last_message_at` says when they last wrote about\nit. What only the market shows, like a target or a stop, arrives minutes later.\n\n**Signatures.** With `signature` a program can check that a message or signal comes from Axion. It\nis `<key id>.<Ed25519 signature in base64url>`, made over that message or signal without its\n`signature`, written as JSON with the keys sorted at every level, no spaces, and characters outside\nASCII as they are (RFC 8785). Public keys, in base64url: `live1` is `3V7ssJy3HMo1gtDur6eATlP_NbCk7waikRe6hvtLh9Y`, and\n`test`, for made-up data, is `9W054dIMSBwh3M6IWYlUxQJ2dStrwl7lwCgkvMUNVTg`. A new key gets a new id and is listed here.\n\n**Limits.** 60 requests a minute for each key, up to 20 of\nthem at once; pictures are counted separately with the same numbers. Every answer says in\n`X-RateLimit-Remaining` how many are possible right now. 2 streams can\nbe open for each key; one more closes the oldest. Opening one counts as a request, and\n10 in a minute are the most.\n\n**Errors** all have the same shape (`Problem`): what happened, what to do, whether trying again\nhelps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person\nhas to change something first, except for `event_too_old`, which a program can solve by itself. A\nprogram that waits for a person asks every five minutes at most.\n\n**Trying out every case.** With a test key, every endpoint that needs a key takes\n`simulate=<error code>` and answers with that error, even with one it never gives by itself.\n`after=1` leads to a real `event_too_old`, which a program should get over without help.\n`/v1/stream` and `/v1/events` also take the name of a short story, which always goes the same way:\n\n- `message_posted`: a message with a picture.\n- `message_edited`: a message, then the analyst changes it.\n- `message_deleted`: a message, then the analyst removes it. Whoever was away only gets the deletion.\n- `signal_created`: a message, then the signal Axion read from it.\n- `signal_updated`: a signal that changes in every way there is and stays open.\n- `signal_closed`: a signal that reaches its first target and then its stop.\n- `signal_cancelled`: a signal whose entry is never reached.\n- `connection_closing`: like `signal_closed`, but after two events the stream ends with `connection.closing`. Connect again with the last number and you get the rest.\n- `connection_lost`: the same, but the connection breaks without a word.\n- `switched_off`: a message, then signals are off for a moment. The one made meanwhile isn't sent, only its next change.\n- `bad_signature`: a message, then a signal with a wrong signature. A program that checks signatures leaves it out.\n\nEvery story has event numbers of its own, beginning with 1, so leave `after` out. When it is\ntold, the stream stays open and quiet. `/v1/events` tells it all at once, like after an\ninterruption: every event already shows how it ends. Its messages, signals and pictures can also be\nloaded one by one.\n\n**What can change.** Fields, event types and words (another `end_reason`, for example) may be\nadded to `/v1`; ignore what you don't know. Nothing is removed and nothing gets another meaning.\n",
     "version": "1.0.0"
   },
   "servers": [
@@ -77,13 +77,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
+              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
               "examples": [
                 "signal_closed"
               ],
               "title": "Simulate"
             },
-            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
+            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
           },
           {
             "name": "last-event-id",
@@ -241,7 +241,7 @@
             }
           },
           "410": {
-            "description": "`event_too_old`: Events are kept for 30 days, and the number you gave is older.",
+            "description": "`event_too_old`: The number is older than the events we keep, or it comes from the other kind of key: real and made-up events have numbers of their own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -256,7 +256,7 @@
             }
           },
           "429": {
-            "description": "`rate_limited`: A key can make 60 requests a minute, up to 20 of them at once. Pictures are counted separately. Without a key it is less. `too_many_connections`: A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest. `address_locked`: Too many requests came with a wrong key.",
+            "description": "`rate_limited`: A key can make 60 requests a minute, up to 20 of them at once. Pictures are counted separately. Without a key it is less. `too_many_connections`: A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`. `address_locked`: Too many requests came with a wrong key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -423,13 +423,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
+              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
               "examples": [
                 "signal_closed"
               ],
               "title": "Simulate"
             },
-            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
+            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
           }
         ],
         "responses": {
@@ -655,7 +655,7 @@
             }
           },
           "410": {
-            "description": "`event_too_old`: Events are kept for 30 days, and the number you gave is older.",
+            "description": "`event_too_old`: The number is older than the events we keep, or it comes from the other kind of key: real and made-up events have numbers of their own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -754,7 +754,7 @@
     "/v1/messages": {
       "get": {
         "tags": [
-          "What the analyst wrote"
+          "Messages"
         ],
         "summary": "The messages of the last 30 days",
         "description": "Newest first.",
@@ -1058,7 +1058,7 @@
     "/v1/messages/{id}": {
       "get": {
         "tags": [
-          "What the analyst wrote"
+          "Messages"
         ],
         "summary": "One message",
         "description": "As it stands now.",
@@ -1202,7 +1202,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: The address or the id doesn't exist, or it is older than 30 days.",
+            "description": "`not_found`: The address or the id doesn't exist, or what it stood for is no longer kept.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1304,7 +1304,7 @@
     "/v1/messages/{id}/images/{number}": {
       "get": {
         "tags": [
-          "What the analyst wrote"
+          "Messages"
         ],
         "summary": "A picture from a message",
         "description": "The picture itself. If it hasn't arrived yet, this waits for up to five seconds.",
@@ -1461,7 +1461,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: The address or the id doesn't exist, or it is older than 30 days.",
+            "description": "`not_found`: The address or the id doesn't exist, or what it stood for is no longer kept.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1563,7 +1563,7 @@
     "/v1/signals": {
       "get": {
         "tags": [
-          "The signal as we read it"
+          "Signals"
         ],
         "summary": "Every signal that is waiting or open",
         "description": "The most recently posted first. `waiting` and `open` ones are listed however old\nthey are.",
@@ -1964,7 +1964,7 @@
     "/v1/signals/{id}": {
       "get": {
         "tags": [
-          "The signal as we read it"
+          "Signals"
         ],
         "summary": "One signal, with the messages it came from",
         "description": "So you can check our reading against the analyst's own words.",
@@ -2173,7 +2173,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: The address or the id doesn't exist, or it is older than 30 days.",
+            "description": "`not_found`: The address or the id doesn't exist, or what it stood for is no longer kept.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2275,7 +2275,7 @@
     "/v1/analysts": {
       "get": {
         "tags": [
-          "Around it"
+          "Analysts, key and status"
         ],
         "summary": "The analysts",
         "description": "Their names, and the ids for filtering.",
@@ -2479,9 +2479,9 @@
     "/v1/me": {
       "get": {
         "tags": [
-          "Around it"
+          "Analysts, key and status"
         ],
-        "summary": "My key",
+        "summary": "Your key and what it may read",
         "description": "What it may read and until when, what is left of its limits, and its latest errors.",
         "operationId": "getMe",
         "parameters": [
@@ -2668,7 +2668,7 @@
     "/v1/status": {
       "get": {
         "tags": [
-          "Around it"
+          "Analysts, key and status"
         ],
         "summary": "Whether everything runs",
         "description": "Needs no key.",
@@ -2775,9 +2775,9 @@
     "/v1/openapi.json": {
       "get": {
         "tags": [
-          "Around it"
+          "Analysts, key and status"
         ],
-        "summary": "This description",
+        "summary": "The API's description, for programs",
         "description": "The exact description the docs are made from. Needs no key.",
         "operationId": "getDescription",
         "responses": {
@@ -2883,19 +2883,20 @@
   "components": {
     "schemas": {
       "Access": {
+        "additionalProperties": false,
+        "description": "What a key may read.",
         "properties": {
           "allowed": {
-            "type": "boolean",
-            "title": "Allowed",
             "description": "Whether this key gets real messages and signals.",
             "examples": [
               true
-            ]
+            ],
+            "title": "Allowed",
+            "type": "boolean"
           },
           "reason": {
             "anyOf": [
               {
-                "type": "string",
                 "enum": [
                   "test_key",
                   "discord_not_linked",
@@ -2904,94 +2905,93 @@
                   "paused",
                   "no_payment",
                   "role_missing"
-                ]
+                ],
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Reason",
             "description": "Why not. `test_key`: a test key gets made-up data only. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Reason"
           },
           "until": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Until",
-            "description": "When the membership ends, unless it is renewed. Null without an end.",
+            "description": "When the membership ends, unless it is renewed. Null without an end, and for a test key.",
             "examples": [
               "2027-02-10T00:00:00.000Z"
-            ]
+            ],
+            "title": "Until"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "allowed",
           "reason",
           "until"
         ],
         "title": "Access",
-        "description": "What a key may read."
+        "type": "object"
       },
       "Analyst": {
+        "additionalProperties": false,
+        "description": "Who writes the messages and gives the signals.",
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id",
             "description": "A short name that never changes. Use it in filters.",
             "examples": [
               "example"
-            ]
+            ],
+            "title": "Id",
+            "type": "string"
           },
           "name": {
-            "type": "string",
-            "title": "Name",
             "description": "The name to show. It can change.",
             "examples": [
               "Example analyst"
-            ]
+            ],
+            "title": "Name",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "id",
           "name"
         ],
         "title": "Analyst",
-        "description": "Who writes the messages and gives the signals."
+        "type": "object"
       },
       "AnalystList": {
+        "additionalProperties": false,
         "properties": {
           "data": {
+            "description": "All analysts in this API.",
             "items": {
               "$ref": "#/components/schemas/Analyst"
             },
-            "type": "array",
             "title": "Data",
-            "description": "All analysts in this API."
+            "type": "array"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "data"
         ],
-        "title": "AnalystList"
+        "title": "AnalystList",
+        "type": "object"
       },
       "ConnectionAlive": {
         "additionalProperties": false,
-        "description": "Every 15 seconds, so that a program can tell quiet from broken. It has no number.",
+        "description": "Comes when nothing else came for 15 seconds, so that a program can tell quiet from\nbroken, and at once when messages or signals are switched off or on again. It has no number of\nits own.",
         "properties": {
           "type": {
             "const": "connection.alive",
@@ -3175,7 +3175,7 @@
               }
             ],
             "default": null,
-            "description": "In how many seconds.",
+            "description": "In how many seconds. Always there when `retry` is true.",
             "examples": [
               4
             ],
@@ -3212,7 +3212,7 @@
       },
       "ConnectionOpened": {
         "additionalProperties": false,
-        "description": "The first line of every stream. It has no number.",
+        "description": "The first line of every stream. It has no number of its own.",
         "properties": {
           "type": {
             "const": "connection.opened",
@@ -3278,51 +3278,51 @@
         "type": "object"
       },
       "DeletedMessage": {
+        "additionalProperties": false,
+        "description": "What is left of a message the analyst removed.",
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id",
             "description": "Discord's id of the message.",
             "examples": [
               "1560001112223334445"
-            ]
+            ],
+            "title": "Id",
+            "type": "string"
           },
           "deleted_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Deleted At",
             "description": "When Axion learned of the deletion.",
             "examples": [
               "2026-12-01T14:20:11.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "Deleted At",
+            "type": "string"
           },
           "version": {
-            "type": "integer",
-            "title": "Version",
             "description": "Higher than any version of the message before.",
             "examples": [
               3
-            ]
+            ],
+            "title": "Version",
+            "type": "integer"
           },
           "test": {
-            "type": "boolean",
-            "title": "Test",
             "description": "True for made-up data, which only test keys get.",
             "examples": [
               false
-            ]
+            ],
+            "title": "Test",
+            "type": "boolean"
           },
           "signature": {
-            "type": "string",
-            "title": "Signature",
             "description": "As on a message.",
             "examples": [
               "live1.q0Yk3m…"
-            ]
+            ],
+            "title": "Signature",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "id",
           "deleted_at",
@@ -3331,9 +3331,11 @@
           "signature"
         ],
         "title": "DeletedMessage",
-        "description": "What is left of a message the analyst removed."
+        "type": "object"
       },
       "Embed": {
+        "additionalProperties": false,
+        "description": "A box Discord shows inside a message. Its words are in the message's `text` as well.",
         "properties": {
           "title": {
             "anyOf": [
@@ -3344,11 +3346,11 @@
                 "type": "null"
               }
             ],
-            "title": "Title",
             "description": "The box's title.",
             "examples": [
               "Long EXMP"
-            ]
+            ],
+            "title": "Title"
           },
           "description": {
             "anyOf": [
@@ -3359,18 +3361,13 @@
                 "type": "null"
               }
             ],
-            "title": "Description",
             "description": "The box's main text.",
             "examples": [
               "SL 4h close below 176"
-            ]
+            ],
+            "title": "Description"
           },
           "fields": {
-            "items": {
-              "$ref": "#/components/schemas/EmbedField"
-            },
-            "type": "array",
-            "title": "Fields",
             "description": "Titled lines inside the box.",
             "examples": [
               [
@@ -3379,7 +3376,12 @@
                   "value": "182.4"
                 }
               ]
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EmbedField"
+            },
+            "title": "Fields",
+            "type": "array"
           },
           "footer": {
             "anyOf": [
@@ -3390,11 +3392,11 @@
                 "type": "null"
               }
             ],
-            "title": "Footer",
             "description": "The small text at the bottom.",
             "examples": [
               "Swing"
-            ]
+            ],
+            "title": "Footer"
           },
           "url": {
             "anyOf": [
@@ -3405,15 +3407,13 @@
                 "type": "null"
               }
             ],
-            "title": "Url",
             "description": "Where the title links to.",
             "examples": [
               "https://example.com"
-            ]
+            ],
+            "title": "Url"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "title",
           "description",
@@ -3422,48 +3422,50 @@
           "url"
         ],
         "title": "Embed",
-        "description": "A box Discord shows inside a message. Its words are in the message's `text` as well."
+        "type": "object"
       },
       "EmbedField": {
+        "additionalProperties": false,
+        "description": "One titled line inside an embed.",
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name",
             "description": "The line's title.",
             "examples": [
               "Entry"
-            ]
+            ],
+            "title": "Name",
+            "type": "string"
           },
           "value": {
-            "type": "string",
-            "title": "Value",
             "description": "The line's text.",
             "examples": [
               "182.4"
-            ]
+            ],
+            "title": "Value",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "name",
           "value"
         ],
         "title": "EmbedField",
-        "description": "One titled line inside an embed."
+        "type": "object"
       },
       "Entry": {
+        "additionalProperties": false,
+        "description": "One place where the signal gets in.",
         "properties": {
           "label": {
-            "type": "string",
-            "title": "Label",
             "description": "What it is called. Later messages refer to it.",
             "examples": [
               "Entry 1"
-            ]
+            ],
+            "title": "Label",
+            "type": "string"
           },
           "type": {
-            "type": "string",
+            "description": "`market`: at once. `limit`, `stop` and `dca` (a later addition) have a `price`, `range` has `price_low` and `price_high`.",
             "enum": [
               "market",
               "limit",
@@ -3471,95 +3473,93 @@
               "range",
               "dca"
             ],
-            "title": "Type",
-            "description": "`market`: at once. `limit`, `stop` and `dca` (a later addition) have a `price`, `range` has `price_low` and `price_high`.",
             "examples": [
               "market"
-            ]
+            ],
+            "title": "Type",
+            "type": "string"
           },
           "price": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Price",
             "description": "The price. For `market` it is the one the analyst named, or null.",
             "examples": [
               "182.4"
-            ]
+            ],
+            "title": "Price"
           },
           "price_low": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Price Low",
             "description": "The lower end of a `range`.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Price Low"
           },
           "price_high": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Price High",
             "description": "The upper end of a `range`.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Price High"
           },
           "allocation_percent": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Allocation Percent",
             "description": "The share of the position the analyst gave this entry. Rarely stated.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Allocation Percent"
           },
           "reached_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Reached At",
             "description": "When the price got there; for `market` when it was posted. Null while it waits.",
             "examples": [
               "2026-12-01T14:03:06.120Z"
-            ]
+            ],
+            "title": "Reached At"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "label",
           "type",
@@ -3570,11 +3570,13 @@
           "reached_at"
         ],
         "title": "Entry",
-        "description": "One place where the signal gets in."
+        "type": "object"
       },
       "EventList": {
+        "additionalProperties": false,
         "properties": {
           "data": {
+            "description": "The events, oldest first.",
             "items": {
               "anyOf": [
                 {
@@ -3591,55 +3593,52 @@
                 }
               ]
             },
-            "type": "array",
             "title": "Data",
-            "description": "The events, oldest first."
+            "type": "array"
           },
           "next_after": {
-            "type": "integer",
-            "title": "Next After",
             "description": "Send it as `after` next time.",
             "examples": [
               10483
-            ]
+            ],
+            "title": "Next After",
+            "type": "integer"
           },
           "more": {
-            "type": "boolean",
-            "title": "More",
             "description": "True if there is more right now. Ask again at once.",
             "examples": [
               false
-            ]
+            ],
+            "title": "More",
+            "type": "boolean"
           },
           "messages": {
-            "type": "string",
+            "description": "`on`: flowing. `delayed`: something may be missing right now, and it comes as soon as we have it. `off`: Axion has switched them off. What happens meanwhile isn't sent later, so load `/v1/messages` once they are `on` again.",
             "enum": [
               "on",
               "off",
               "delayed"
+            ],
+            "examples": [
+              "on"
             ],
             "title": "Messages",
-            "description": "`on`: flowing. `delayed`: something may be missing right now, and it comes as soon as we have it. `off`: Axion has switched them off. What happens meanwhile isn't sent later, so load `/v1/messages` once they are `on` again.",
-            "examples": [
-              "on"
-            ]
+            "type": "string"
           },
           "signals": {
-            "type": "string",
+            "description": "The same for signals and `/v1/signals`.",
             "enum": [
               "on",
               "off",
               "delayed"
             ],
-            "title": "Signals",
-            "description": "The same for signals and `/v1/signals`.",
             "examples": [
               "on"
-            ]
+            ],
+            "title": "Signals",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "data",
           "next_after",
@@ -3647,85 +3646,87 @@
           "messages",
           "signals"
         ],
-        "title": "EventList"
+        "title": "EventList",
+        "type": "object"
       },
       "FlowStatus": {
+        "additionalProperties": false,
         "properties": {
           "state": {
-            "type": "string",
+            "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
             "enum": [
               "on",
               "off",
               "delayed"
             ],
-            "title": "State",
-            "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
             "examples": [
               "on"
-            ]
+            ],
+            "title": "State",
+            "type": "string"
           },
           "current_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Current At",
             "description": "Everything up to here is included. Null when it isn't known.",
             "examples": [
               "2026-12-01T14:00:14.000Z"
-            ]
+            ],
+            "title": "Current At"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "state",
           "current_at"
         ],
-        "title": "FlowStatus"
+        "title": "FlowStatus",
+        "type": "object"
       },
       "Limit": {
+        "additionalProperties": false,
         "properties": {
           "limit": {
-            "type": "integer",
-            "title": "Limit",
             "description": "Requests a minute.",
             "examples": [
               60
-            ]
+            ],
+            "title": "Limit",
+            "type": "integer"
           },
           "remaining": {
-            "type": "integer",
-            "title": "Remaining",
             "description": "How many are possible right now.",
             "examples": [
               20
-            ]
+            ],
+            "title": "Remaining",
+            "type": "integer"
           },
           "reset": {
-            "type": "integer",
-            "title": "Reset",
             "description": "Seconds until `remaining` is at its highest again.",
             "examples": [
               0
-            ]
+            ],
+            "title": "Reset",
+            "type": "integer"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "limit",
           "remaining",
           "reset"
         ],
-        "title": "Limit"
+        "title": "Limit",
+        "type": "object"
       },
       "Limits": {
+        "additionalProperties": false,
         "properties": {
           "requests": {
             "$ref": "#/components/schemas/Limit",
@@ -3736,62 +3737,63 @@
             "description": "Pictures."
           },
           "connections": {
-            "type": "integer",
-            "title": "Connections",
             "description": "Streams open with this key right now.",
             "examples": [
               1
-            ]
+            ],
+            "title": "Connections",
+            "type": "integer"
           },
           "connections_limit": {
-            "type": "integer",
-            "title": "Connections Limit",
             "description": "How many can be open. One more closes the oldest.",
             "examples": [
               2
-            ]
+            ],
+            "title": "Connections Limit",
+            "type": "integer"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "requests",
           "images",
           "connections",
           "connections_limit"
         ],
-        "title": "Limits"
+        "title": "Limits",
+        "type": "object"
       },
       "Me": {
+        "additionalProperties": false,
+        "description": "The key that asks, and what it can do.",
         "properties": {
           "key": {
-            "type": "string",
+            "description": "Which kind of key this is.",
             "enum": [
               "live",
               "test"
             ],
-            "title": "Key",
-            "description": "Which kind of key this is.",
             "examples": [
               "live"
-            ]
+            ],
+            "title": "Key",
+            "type": "string"
           },
           "last_four": {
-            "type": "string",
-            "title": "Last Four",
             "description": "Its last four characters.",
             "examples": [
               "x7Qa"
-            ]
+            ],
+            "title": "Last Four",
+            "type": "string"
           },
           "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At",
             "description": "When it was made.",
             "examples": [
               "2026-11-20T09:12:00.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
           },
           "access": {
             "$ref": "#/components/schemas/Access",
@@ -3802,19 +3804,17 @@
             "description": "What is left of its limits."
           },
           "recent_errors": {
-            "items": {
-              "$ref": "#/components/schemas/RecentError"
-            },
-            "type": "array",
-            "title": "Recent Errors",
             "description": "Its latest errors, newest first, 20 at most.",
             "examples": [
               []
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RecentError"
+            },
+            "title": "Recent Errors",
+            "type": "array"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "key",
           "last_four",
@@ -3824,17 +3824,19 @@
           "recent_errors"
         ],
         "title": "Me",
-        "description": "The key that asks, and what it can do."
+        "type": "object"
       },
       "Message": {
+        "additionalProperties": false,
+        "description": "What an analyst wrote in Discord, word for word.",
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id",
             "description": "Discord's id of the message, as text. In made-up data it begins with `TEST-`.",
             "examples": [
               "1560001112223334445"
-            ]
+            ],
+            "title": "Id",
+            "type": "string"
           },
           "analyst": {
             "$ref": "#/components/schemas/Analyst",
@@ -3847,69 +3849,69 @@
             ]
           },
           "posted_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Posted At",
             "description": "When it was posted in Discord.",
             "examples": [
               "2026-12-01T14:03:06.120Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
           },
           "edited_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Edited At",
             "description": "When the analyst last changed it.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Edited At"
           },
           "version": {
-            "type": "integer",
-            "title": "Version",
-            "description": "Goes up with every change of this object, also when only `signals` changed.",
+            "description": "Goes up with every change of this object, also when only `signals` changed. Of two copies the higher one is newer. To tell events apart, use their `number`: after an interruption several can hold the same version.",
             "examples": [
               1
-            ]
+            ],
+            "title": "Version",
+            "type": "integer"
           },
           "text": {
-            "type": "string",
-            "title": "Text",
             "description": "All of its words, also those Discord shows in an embed. A mention of a person reads `@member`; everything else is as Discord delivers it.",
             "examples": [
               "Long EXMP here at 182.4, SL 4h close below 176, TP 190 and 198"
-            ]
+            ],
+            "title": "Text",
+            "type": "string"
           },
           "embeds": {
-            "items": {
-              "$ref": "#/components/schemas/Embed"
-            },
-            "type": "array",
-            "title": "Embeds",
             "description": "The boxes Discord shows in the message, in their own shape.",
             "examples": [
               []
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Embed"
+            },
+            "title": "Embeds",
+            "type": "array"
           },
           "images": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Images",
             "description": "Its pictures, as paths on this API. Load them with your key. A picture can arrive a few seconds after the text; the request waits for it.",
             "examples": [
               [
                 "/v1/messages/1560001112223334445/images/1"
               ]
-            ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "reply_to": {
             "anyOf": [
@@ -3920,52 +3922,50 @@
                 "type": "null"
               }
             ],
-            "title": "Reply To",
             "description": "The id of the message it answers. That one can be older than 30 days or by somebody who isn't in this API.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Reply To"
           },
           "signals": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Signals",
             "description": "The signals this message belongs to. Empty until Axion has read it, and for good if it isn't about a signal. When it is filled in, that is no event of its own.",
             "examples": [
               [
                 "AXN-2026-12-01-01084"
               ]
-            ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Signals",
+            "type": "array"
           },
           "discord_url": {
-            "type": "string",
-            "title": "Discord Url",
             "description": "The message in Discord.",
             "examples": [
               "https://discord.com/channels/1/2/3"
-            ]
+            ],
+            "title": "Discord Url",
+            "type": "string"
           },
           "test": {
-            "type": "boolean",
-            "title": "Test",
             "description": "True for made-up data, which only test keys get.",
             "examples": [
               false
-            ]
+            ],
+            "title": "Test",
+            "type": "boolean"
           },
           "signature": {
-            "type": "string",
-            "title": "Signature",
             "description": "Axion's signature for this object. See *Signatures*.",
             "examples": [
               "live1.q0Yk3m…"
-            ]
+            ],
+            "title": "Signature",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "id",
           "analyst",
@@ -3982,43 +3982,43 @@
           "signature"
         ],
         "title": "Message",
-        "description": "What an analyst wrote in Discord, word for word."
+        "type": "object"
       },
       "MessageDeletedEvent": {
+        "additionalProperties": false,
+        "description": "An analyst removed a message.",
         "properties": {
           "number": {
-            "type": "integer",
-            "title": "Number",
-            "description": "Goes up with every event and can skip numbers. After an interruption, ask for everything after the last one you handled.",
+            "description": "Goes up with every event and can skip numbers. No two events have the same one. After an interruption, ask for everything after the last one you handled.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Number",
+            "type": "integer"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When it happened or Axion learned of it.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "type": {
-            "type": "string",
             "const": "message.deleted",
-            "title": "Type",
             "description": "It is gone from Discord and from this API.",
             "examples": [
               "message.deleted"
-            ]
+            ],
+            "title": "Type",
+            "type": "string"
           },
           "message": {
             "$ref": "#/components/schemas/DeletedMessage",
             "description": "What is left of it."
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "number",
           "at",
@@ -4026,46 +4026,46 @@
           "message"
         ],
         "title": "MessageDeletedEvent",
-        "description": "An analyst removed a message."
+        "type": "object"
       },
       "MessageEvent": {
+        "additionalProperties": false,
+        "description": "An analyst wrote a message or changed one.",
         "properties": {
           "number": {
-            "type": "integer",
-            "title": "Number",
-            "description": "Goes up with every event and can skip numbers. After an interruption, ask for everything after the last one you handled.",
+            "description": "Goes up with every event and can skip numbers. No two events have the same one. After an interruption, ask for everything after the last one you handled.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Number",
+            "type": "integer"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When it happened or Axion learned of it.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "type": {
-            "type": "string",
+            "description": "`message.posted`: it is new. `message.edited`: its words or pictures changed.",
             "enum": [
               "message.posted",
               "message.edited"
             ],
-            "title": "Type",
-            "description": "`message.posted`: it is new. `message.edited`: its words or pictures changed.",
             "examples": [
               "message.posted"
-            ]
+            ],
+            "title": "Type",
+            "type": "string"
           },
           "message": {
             "$ref": "#/components/schemas/Message",
             "description": "The message as it stands now, also when the event is older."
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "number",
           "at",
@@ -4073,17 +4073,18 @@
           "message"
         ],
         "title": "MessageEvent",
-        "description": "An analyst wrote a message or changed one."
+        "type": "object"
       },
       "MessageList": {
+        "additionalProperties": false,
         "properties": {
           "data": {
+            "description": "The messages, newest first.",
             "items": {
               "$ref": "#/components/schemas/Message"
             },
-            "type": "array",
             "title": "Data",
-            "description": "The messages, newest first."
+            "type": "array"
           },
           "next_cursor": {
             "anyOf": [
@@ -4094,29 +4095,28 @@
                 "type": "null"
               }
             ],
-            "title": "Next Cursor",
             "description": "Send it as `cursor` for the next page. Null on the last.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Next Cursor"
           },
           "event_number": {
-            "type": "integer",
-            "title": "Event Number",
-            "description": "The newest event this answer contains. Go on with `/stream?after=` this number and you miss nothing.",
+            "description": "The newest event this answer contains. Go on with `/v1/stream?after=` this number and you miss nothing.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Event Number",
+            "type": "integer"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "data",
           "next_cursor",
           "event_number"
         ],
-        "title": "MessageList"
+        "title": "MessageList",
+        "type": "object"
       },
       "Problem": {
         "additionalProperties": false,
@@ -4235,7 +4235,7 @@
               }
             ],
             "default": null,
-            "description": "In how many seconds. Also in the header `Retry-After`.",
+            "description": "In how many seconds. Always there when `retry` is true, and also in the header `Retry-After`.",
             "examples": [
               3
             ],
@@ -4280,82 +4280,84 @@
         "type": "object"
       },
       "RecentError": {
+        "additionalProperties": false,
         "properties": {
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When.",
             "examples": [
               "2026-12-01T14:00:15.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "code": {
-            "type": "string",
-            "title": "Code",
             "description": "Which error.",
             "examples": [
               "rate_limited"
-            ]
+            ],
+            "title": "Code",
+            "type": "string"
           },
           "endpoint": {
-            "type": "string",
-            "title": "Endpoint",
             "description": "Where.",
             "examples": [
               "/v1/events"
-            ]
+            ],
+            "title": "Endpoint",
+            "type": "string"
           },
           "request_id": {
-            "type": "string",
-            "title": "Request Id",
             "description": "Name it when you ask support.",
             "examples": [
               "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
-            ]
+            ],
+            "title": "Request Id",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "at",
           "code",
           "endpoint",
           "request_id"
         ],
-        "title": "RecentError"
+        "title": "RecentError",
+        "type": "object"
       },
       "Reduction": {
+        "additionalProperties": false,
+        "description": "A part of the position the analyst closed, apart from the targets.",
         "properties": {
           "percent": {
-            "type": "string",
-            "pattern": "^-?\\d+(\\.\\d+)?$",
-            "title": "Percent",
             "description": "How much was closed.",
             "examples": [
               "30"
-            ]
+            ],
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Percent",
+            "type": "string"
           },
           "percent_of": {
-            "type": "string",
+            "description": "Of what: the whole position or what was left of it.",
             "enum": [
               "original",
               "remaining"
             ],
-            "title": "Percent Of",
-            "description": "Of what: the whole position or what was left of it.",
             "examples": [
               "remaining"
-            ]
+            ],
+            "title": "Percent Of",
+            "type": "string"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When the analyst said so.",
             "examples": [
               "2026-12-01T18:40:00.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "message_id": {
             "anyOf": [
@@ -4366,15 +4368,13 @@
                 "type": "null"
               }
             ],
-            "title": "Message Id",
             "description": "The message that said it.",
             "examples": [
               "1560070001112223334"
-            ]
+            ],
+            "title": "Message Id"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "percent",
           "percent_of",
@@ -4382,32 +4382,34 @@
           "message_id"
         ],
         "title": "Reduction",
-        "description": "A part of the position the analyst closed, apart from the targets."
+        "type": "object"
       },
       "ServiceStatus": {
+        "additionalProperties": false,
+        "description": "Whether everything runs.",
         "properties": {
           "status": {
-            "type": "string",
+            "description": "`ok`: everything flows. `delayed`: something may be missing right now. `partly_off`: messages or signals are switched off. `off`: the API is switched off.",
             "enum": [
               "ok",
               "delayed",
               "partly_off",
               "off"
             ],
-            "title": "Status",
-            "description": "`ok`: everything flows. `delayed`: something may be missing right now. `partly_off`: messages or signals are switched off. `off`: the API is switched off.",
             "examples": [
               "ok"
-            ]
+            ],
+            "title": "Status",
+            "type": "string"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "The time on our side.",
             "examples": [
               "2026-12-01T14:00:15.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "messages": {
             "$ref": "#/components/schemas/FlowStatus",
@@ -4418,8 +4420,6 @@
             "description": "The signals."
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "status",
           "at",
@@ -4427,36 +4427,37 @@
           "signals"
         ],
         "title": "ServiceStatus",
-        "description": "Whether everything runs."
+        "type": "object"
       },
       "Signal": {
+        "additionalProperties": false,
+        "description": "What Axion read from an analyst's messages, as it stands now.",
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id",
             "description": "The same id as on the website, where every signal has its own page. In made-up data it begins with `TEST-`.",
             "examples": [
               "AXN-2026-12-01-01084"
-            ]
+            ],
+            "title": "Id",
+            "type": "string"
           },
           "status": {
-            "type": "string",
+            "description": "`waiting`: no entry has been reached yet. `open`: at least one has. `closed`: it started and is over. `cancelled`: it never started, or it was no signal after all. `waiting` and `open` mean that nobody has ended it, not that it is still a good idea: see `last_message_at`.",
             "enum": [
               "waiting",
               "open",
               "closed",
               "cancelled"
             ],
-            "title": "Status",
-            "description": "`waiting`: no entry has been reached yet. `open`: at least one has. `closed`: it started and is over. `cancelled`: it never started, or it was no signal after all. `waiting` and `open` mean that nobody has ended it, not that it is still a good idea: see `last_message_at`.",
             "examples": [
               "open"
-            ]
+            ],
+            "title": "Status",
+            "type": "string"
           },
           "end_reason": {
             "anyOf": [
               {
-                "type": "string",
                 "enum": [
                   "stop_reached",
                   "targets_reached",
@@ -4465,17 +4466,18 @@
                   "entry_never_reached",
                   "target_before_entry",
                   "not_a_signal"
-                ]
+                ],
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "End Reason",
             "description": "Why it is over. For `closed`: `stop_reached`, `targets_reached` or `closed_by_analyst`. For `cancelled`: `cancelled_by_analyst`, `entry_never_reached`, `target_before_entry` or `not_a_signal`. After `not_a_signal` its levels are gone.",
             "examples": [
               null
-            ]
+            ],
+            "title": "End Reason"
           },
           "analyst": {
             "$ref": "#/components/schemas/Analyst",
@@ -4488,42 +4490,45 @@
             ]
           },
           "symbol": {
-            "type": "string",
-            "title": "Symbol",
             "description": "The coin and what it is priced in, as on Bybit's USDT futures. For coins that trade there in units of 1000, this is the name and the price the analyst used.",
             "examples": [
               "EXMPUSDT"
-            ]
+            ],
+            "title": "Symbol",
+            "type": "string"
           },
           "side": {
-            "type": "string",
+            "description": "The direction.",
             "enum": [
               "long",
               "short"
             ],
-            "title": "Side",
-            "description": "The direction.",
             "examples": [
               "long"
-            ]
+            ],
+            "title": "Side",
+            "type": "string"
           },
           "entries": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Entries",
             "description": "Every entry that still stands or was reached.",
             "examples": [
               [
                 {
+                  "allocation_percent": null,
                   "label": "Entry 1",
                   "price": "182.4",
+                  "price_high": null,
+                  "price_low": null,
                   "reached_at": "2026-12-01T14:03:06.120Z",
                   "type": "market"
                 }
               ]
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "title": "Entries",
+            "type": "array"
           },
           "stop": {
             "anyOf": [
@@ -4539,17 +4544,13 @@
               {
                 "break_even": false,
                 "candle_minutes": 240,
+                "paused_until": null,
                 "price": "176",
                 "trigger": "candle_close"
               }
             ]
           },
           "targets": {
-            "items": {
-              "$ref": "#/components/schemas/Target"
-            },
-            "type": "array",
-            "title": "Targets",
             "description": "Every target, reached or not.",
             "examples": [
               [
@@ -4557,26 +4558,32 @@
                   "close_percent": "50",
                   "close_percent_of": "original",
                   "label": "TP1",
-                  "price": "190"
+                  "price": "190",
+                  "reached_at": null
                 }
               ]
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "title": "Targets",
+            "type": "array"
           },
           "leverage": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Leverage",
             "description": "The leverage the analyst named.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Leverage"
           },
           "break_even_after_target": {
             "anyOf": [
@@ -4587,68 +4594,68 @@
                 "type": "null"
               }
             ],
-            "title": "Break Even After Target",
             "description": "This analyst's standing rule: once this many targets are reached, the stop moves to break-even without another message. Null without such a rule.",
             "examples": [
               1
-            ]
+            ],
+            "title": "Break Even After Target"
           },
           "reductions": {
-            "items": {
-              "$ref": "#/components/schemas/Reduction"
-            },
-            "type": "array",
-            "title": "Reductions",
             "description": "Parts the analyst closed, apart from the targets.",
             "examples": [
               []
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Reduction"
+            },
+            "title": "Reductions",
+            "type": "array"
           },
           "reference_price": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Reference Price",
             "description": "For a `market` entry: the price the analyst named, or the market price when it was posted. The latter can follow a few minutes later, without an event.",
             "examples": [
               "182.4"
-            ]
+            ],
+            "title": "Reference Price"
           },
           "warnings": {
+            "description": "Where the numbers contradict each other (`stop_on_wrong_side`, `target_on_wrong_side`), a stop could not be read (`stop_unclear`), or Axion has no prices for the coin (`not_tracked`): then only the analyst's messages can change or end the signal.",
+            "examples": [
+              []
+            ],
             "items": {
-              "type": "string",
               "enum": [
                 "stop_on_wrong_side",
                 "target_on_wrong_side",
                 "stop_unclear",
                 "not_tracked"
-              ]
-            },
-            "type": "array",
-            "title": "Warnings",
-            "description": "Where the numbers contradict each other (`stop_on_wrong_side`, `target_on_wrong_side`), a stop could not be read (`stop_unclear`), or Axion has no prices for the coin (`not_tracked`): then only the analyst's messages can change or end the signal.",
-            "examples": [
-              []
-            ]
-          },
-          "messages": {
-            "items": {
+              ],
               "type": "string"
             },
-            "type": "array",
-            "title": "Messages",
+            "title": "Warnings",
+            "type": "array"
+          },
+          "messages": {
             "description": "The messages it was read from, oldest first.",
             "examples": [
               [
                 "1560001112223334445"
               ]
-            ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Messages",
+            "type": "array"
           },
           "discord_url": {
             "anyOf": [
@@ -4659,89 +4666,87 @@
                 "type": "null"
               }
             ],
-            "title": "Discord Url",
             "description": "The first of them in Discord.",
             "examples": [
               "https://discord.com/channels/1/2/3"
-            ]
+            ],
+            "title": "Discord Url"
           },
           "posted_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Posted At",
             "description": "When the analyst posted it.",
             "examples": [
               "2026-12-01T14:03:06.120Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
           },
           "last_message_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Last Message At",
             "description": "When the analyst last wrote about it. Analysts sometimes forget to end a signal.",
             "examples": [
               "2026-12-01T14:03:06.120Z"
-            ]
+            ],
+            "title": "Last Message At"
           },
           "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At",
             "description": "When Axion had read it.",
             "examples": [
               "2026-12-01T14:03:51.000Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
           },
           "ended_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Ended At",
             "description": "When it ended.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Ended At"
           },
           "version": {
-            "type": "integer",
-            "title": "Version",
-            "description": "Goes up with every change of this object.",
+            "description": "Goes up with every change of this object. Of two copies the higher one is newer. To tell events apart, use their `number`: after an interruption several can hold the same version.",
             "examples": [
               1
-            ]
+            ],
+            "title": "Version",
+            "type": "integer"
           },
           "test": {
-            "type": "boolean",
-            "title": "Test",
             "description": "True for made-up data, which only test keys get.",
             "examples": [
               false
-            ]
+            ],
+            "title": "Test",
+            "type": "boolean"
           },
           "signature": {
-            "type": "string",
-            "title": "Signature",
             "description": "As on a message.",
             "examples": [
               "live1.q0Yk3m…"
-            ]
+            ],
+            "title": "Signature",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "id",
           "status",
@@ -4768,47 +4773,47 @@
           "signature"
         ],
         "title": "Signal",
-        "description": "What Axion read from an analyst's messages, as it stands now."
+        "type": "object"
       },
       "SignalEvent": {
+        "additionalProperties": false,
+        "description": "A signal is new or over.",
         "properties": {
           "number": {
-            "type": "integer",
-            "title": "Number",
-            "description": "Goes up with every event and can skip numbers. After an interruption, ask for everything after the last one you handled.",
+            "description": "Goes up with every event and can skip numbers. No two events have the same one. After an interruption, ask for everything after the last one you handled.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Number",
+            "type": "integer"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When it happened or Axion learned of it.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "type": {
-            "type": "string",
+            "description": "`signal.created`: Axion has read a new signal. `signal.closed`: it started and is over. `signal.cancelled`: it never started, or it was no signal after all. The last two can come minutes later when only the market shows it, and without a `signal.created` before if it was over at once.",
             "enum": [
               "signal.created",
               "signal.closed",
               "signal.cancelled"
             ],
-            "title": "Type",
-            "description": "`signal.created`: Axion has read a new signal. `signal.closed`: it started and is over. `signal.cancelled`: it never started, or it was no signal after all. The last two can come minutes later when only the market shows it, and without a `signal.created` before if it was over at once.",
             "examples": [
               "signal.created"
-            ]
+            ],
+            "title": "Type",
+            "type": "string"
           },
           "signal": {
             "$ref": "#/components/schemas/Signal",
             "description": "The signal as it stands now, also when the event is older. Look at its `status`: it can have ended since."
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "number",
           "at",
@@ -4816,17 +4821,18 @@
           "signal"
         ],
         "title": "SignalEvent",
-        "description": "A signal is new or over."
+        "type": "object"
       },
       "SignalList": {
+        "additionalProperties": false,
         "properties": {
           "data": {
+            "description": "The signals, the most recently posted first.",
             "items": {
               "$ref": "#/components/schemas/Signal"
             },
-            "type": "array",
             "title": "Data",
-            "description": "The signals, the most recently posted first."
+            "type": "array"
           },
           "next_cursor": {
             "anyOf": [
@@ -4837,61 +4843,68 @@
                 "type": "null"
               }
             ],
-            "title": "Next Cursor",
             "description": "Send it as `cursor` for the next page. Null on the last.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Next Cursor"
           },
           "event_number": {
-            "type": "integer",
-            "title": "Event Number",
-            "description": "The newest event this answer contains. Go on with `/stream?after=` this number and you miss nothing.",
+            "description": "The newest event this answer contains. Go on with `/v1/stream?after=` this number and you miss nothing.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Event Number",
+            "type": "integer"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "data",
           "next_cursor",
           "event_number"
         ],
-        "title": "SignalList"
+        "title": "SignalList",
+        "type": "object"
       },
       "SignalUpdatedEvent": {
+        "additionalProperties": false,
+        "description": "A signal goes on, and something about it changed.",
         "properties": {
           "number": {
-            "type": "integer",
-            "title": "Number",
-            "description": "Goes up with every event and can skip numbers. After an interruption, ask for everything after the last one you handled.",
+            "description": "Goes up with every event and can skip numbers. No two events have the same one. After an interruption, ask for everything after the last one you handled.",
             "examples": [
               10482
-            ]
+            ],
+            "title": "Number",
+            "type": "integer"
           },
           "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At",
             "description": "When it happened or Axion learned of it.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
-            ]
+            ],
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
           },
           "type": {
-            "type": "string",
             "const": "signal.updated",
-            "title": "Type",
             "description": "Something changed; `changed` says what.",
             "examples": [
               "signal.updated"
-            ]
+            ],
+            "title": "Type",
+            "type": "string"
           },
           "changed": {
+            "description": "`entry_reached` and `target_reached`: the price got there. `reduced`: the analyst closed a part. `entries`, `stop`, `targets`, `leverage`, `warnings`: these are different now. `corrected`: something told earlier was wrong, for example an end or the coin's name. What has no word here, like `last_message_at`, changes without an event.",
+            "examples": [
+              [
+                "target_reached",
+                "stop"
+              ]
+            ],
             "items": {
-              "type": "string",
               "enum": [
                 "entry_reached",
                 "target_reached",
@@ -4902,25 +4915,17 @@
                 "leverage",
                 "warnings",
                 "corrected"
-              ]
+              ],
+              "type": "string"
             },
-            "type": "array",
             "title": "Changed",
-            "description": "`entry_reached` and `target_reached`: the price got there. `reduced`: the analyst closed a part. `entries`, `stop`, `targets`, `leverage`, `warnings`: these are different now. `corrected`: something told earlier was wrong, for example an end or the coin's name. What has no word here, like `last_message_at`, changes without an event.",
-            "examples": [
-              [
-                "target_reached",
-                "stop"
-              ]
-            ]
+            "type": "array"
           },
           "signal": {
             "$ref": "#/components/schemas/Signal",
             "description": "The signal as it stands now, also when the event is older. Look at its `status`: it can have ended since."
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "number",
           "at",
@@ -4929,126 +4934,128 @@
           "signal"
         ],
         "title": "SignalUpdatedEvent",
-        "description": "A signal goes on, and something about it changed."
+        "type": "object"
       },
       "SignalWithMessages": {
+        "additionalProperties": false,
+        "description": "One signal and where it came from.",
         "properties": {
           "signal": {
             "$ref": "#/components/schemas/Signal",
             "description": "The signal as it stands now."
           },
           "messages": {
+            "description": "The analyst's messages it was read from, oldest first. Without those that are older than 30 days or deleted, and empty while messages are `off` or `delayed`.",
             "items": {
               "$ref": "#/components/schemas/Message"
             },
-            "type": "array",
             "title": "Messages",
-            "description": "The analyst's messages it was read from, oldest first. Without those that are older than 30 days or deleted, and empty while messages are `off` or `delayed`."
+            "type": "array"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "signal",
           "messages"
         ],
         "title": "SignalWithMessages",
-        "description": "One signal and where it came from."
+        "type": "object"
       },
       "SignalsStatus": {
+        "additionalProperties": false,
         "properties": {
           "state": {
-            "type": "string",
+            "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
             "enum": [
               "on",
               "off",
               "delayed"
             ],
-            "title": "State",
-            "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
             "examples": [
               "on"
-            ]
+            ],
+            "title": "State",
+            "type": "string"
           },
           "current_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Current At",
             "description": "Everything up to here is included. Null when it isn't known.",
             "examples": [
               "2026-12-01T14:00:14.000Z"
-            ]
+            ],
+            "title": "Current At"
           },
           "market_current_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Market Current At",
             "description": "What the market did to a signal, like a target or a stop, is included up to here. It normally runs a few minutes behind.",
             "examples": [
               "2026-12-01T13:58:20.000Z"
-            ]
+            ],
+            "title": "Market Current At"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "state",
           "current_at",
           "market_current_at"
         ],
-        "title": "SignalsStatus"
+        "title": "SignalsStatus",
+        "type": "object"
       },
       "Stop": {
+        "additionalProperties": false,
+        "description": "Where the signal is given up.",
         "properties": {
           "price": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Price",
             "description": "The price. Null for a stop at break-even that was given without a number.",
             "examples": [
               "176"
-            ]
+            ],
+            "title": "Price"
           },
           "break_even": {
-            "type": "boolean",
-            "title": "Break Even",
             "description": "Whether the stop is at break-even: at your own entry.",
             "examples": [
               false
-            ]
+            ],
+            "title": "Break Even",
+            "type": "boolean"
           },
           "trigger": {
-            "type": "string",
+            "description": "`touch`: it counts as soon as the price gets there. `candle_close`: only when a candle closes beyond it.",
             "enum": [
               "touch",
               "candle_close"
             ],
-            "title": "Trigger",
-            "description": "`touch`: it counts as soon as the price gets there. `candle_close`: only when a candle closes beyond it.",
             "examples": [
               "candle_close"
-            ]
+            ],
+            "title": "Trigger",
+            "type": "string"
           },
           "candle_minutes": {
             "anyOf": [
@@ -5059,31 +5066,29 @@
                 "type": "null"
               }
             ],
-            "title": "Candle Minutes",
             "description": "For `candle_close`: the length of that candle.",
             "examples": [
               240
-            ]
+            ],
+            "title": "Candle Minutes"
           },
           "paused_until": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Paused Until",
             "description": "The analyst asked to ignore the stop until then.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Paused Until"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "price",
           "break_even",
@@ -5092,81 +5097,81 @@
           "paused_until"
         ],
         "title": "Stop",
-        "description": "Where the signal is given up."
+        "type": "object"
       },
       "Target": {
+        "additionalProperties": false,
+        "description": "Where the signal takes profit.",
         "properties": {
           "label": {
-            "type": "string",
-            "title": "Label",
             "description": "What it is called. Later messages refer to it.",
             "examples": [
               "TP1"
-            ]
+            ],
+            "title": "Label",
+            "type": "string"
           },
           "price": {
-            "type": "string",
-            "pattern": "^-?\\d+(\\.\\d+)?$",
-            "title": "Price",
             "description": "The price.",
             "examples": [
               "190"
-            ]
+            ],
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Price",
+            "type": "string"
           },
           "close_percent": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^-?\\d+(\\.\\d+)?$"
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Close Percent",
             "description": "How much to close there, if the analyst said so.",
             "examples": [
               "50"
-            ]
+            ],
+            "title": "Close Percent"
           },
           "close_percent_of": {
             "anyOf": [
               {
-                "type": "string",
                 "enum": [
                   "original",
                   "remaining"
-                ]
+                ],
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Close Percent Of",
             "description": "Of what: the whole position or what is left of it.",
             "examples": [
               "original"
-            ]
+            ],
+            "title": "Close Percent Of"
           },
           "reached_at": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Reached At",
             "description": "When the price got there. Null while it waits.",
             "examples": [
               null
-            ]
+            ],
+            "title": "Reached At"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "label",
           "price",
@@ -5175,7 +5180,7 @@
           "reached_at"
         ],
         "title": "Target",
-        "description": "Where the signal takes profit."
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -5578,7 +5583,7 @@
           "title": "This needs an API key",
           "status": 401,
           "code": "key_missing",
-          "detail": "The request has no key.",
+          "detail": "This request has no key.",
           "what_to_do": "Send your key in the header `Authorization: Bearer <key>`. You can make a free test key at https://axioncrypto.net/account/api.",
           "retry": false,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -5684,7 +5689,7 @@
           "title": "A parameter isn't right",
           "status": 400,
           "code": "invalid_parameter",
-          "detail": "A parameter is unknown or has a value that isn't possible.",
+          "detail": "`limit` is `500`, but it has to be a whole number from 1 to 200.",
           "what_to_do": "Correct the parameter named in `detail`.",
           "retry": false,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -5692,14 +5697,14 @@
       },
       "not_found": {
         "summary": "There is nothing here",
-        "description": "The address or the id doesn't exist, or it is older than 30 days.",
+        "description": "The address or the id doesn't exist, or what it stood for is no longer kept.",
         "x-what-to-do": "All endpoints are listed at https://docs.axioncrypto.net.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#not_found",
           "title": "There is nothing here",
           "status": 404,
           "code": "not_found",
-          "detail": "The address or the id doesn't exist, or it is older than 30 days.",
+          "detail": "There is no signal `AXN-2026-12-01-01084`, or it is older than 30 days.",
           "what_to_do": "All endpoints are listed at https://docs.axioncrypto.net.",
           "retry": false,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -5714,22 +5719,22 @@
           "title": "This API only reads",
           "status": 405,
           "code": "read_only",
-          "detail": "The request used another method than GET.",
+          "detail": "`POST` isn't possible here.",
           "what_to_do": "Use GET. Nothing can be changed through this API.",
           "retry": false,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
         }
       },
       "event_too_old": {
-        "summary": "That event is no longer kept",
-        "description": "Events are kept for 30 days, and the number you gave is older.",
+        "summary": "We can't go on from that number",
+        "description": "The number is older than the events we keep, or it comes from the other kind of key: real and made-up events have numbers of their own.",
         "x-what-to-do": "Load `/v1/messages` and `/v1/signals` again, then go on with `after` set to the `event_number` given here.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#event_too_old",
-          "title": "That event is no longer kept",
+          "title": "We can't go on from that number",
           "status": 410,
           "code": "event_too_old",
-          "detail": "Events are kept for 30 days, and the number you gave is older.",
+          "detail": "Event 1 is older than 30 days, and events are kept no longer.",
           "what_to_do": "Load `/v1/messages` and `/v1/signals` again, then go on with `after` set to the `event_number` given here.",
           "retry": false,
           "event_number": 10482,
@@ -5745,7 +5750,7 @@
           "title": "Too many requests",
           "status": 429,
           "code": "rate_limited",
-          "detail": "A key can make 60 requests a minute, up to 20 of them at once. Pictures are counted separately. Without a key it is less.",
+          "detail": "This key has used up its 60 requests a minute.",
           "what_to_do": "Wait 3 seconds. If you ask for news again and again, open `/v1/stream` instead: one connection gets every event the moment it happens.",
           "retry": true,
           "retry_after": 3,
@@ -5754,14 +5759,14 @@
       },
       "too_many_connections": {
         "summary": "Too many connections",
-        "description": "A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest.",
+        "description": "A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`.",
         "x-what-to-do": "Wait `retry_after` seconds. After a lost connection, wait one second before the next attempt and twice as long after every failure, up to 30 seconds.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#too_many_connections",
           "title": "Too many connections",
           "status": 429,
           "code": "too_many_connections",
-          "detail": "A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest.",
+          "detail": "This key opened more than 10 streams within a minute.",
           "what_to_do": "Wait 3 seconds. After a lost connection, wait one second before the next attempt and twice as long after every failure, up to 30 seconds.",
           "retry": true,
           "retry_after": 3,
@@ -5930,23 +5935,19 @@
   "tags": [
     {
       "name": "Live",
-      "description": "Every event the moment it happens, or on request.",
-      "x-page-title": "Live"
+      "description": "Every event the moment it happens, or on request."
     },
     {
-      "name": "What the analyst wrote",
-      "description": "The original messages of the last 30 days, word for word, with their pictures.",
-      "x-page-title": "Messages"
+      "name": "Messages",
+      "description": "The original messages of the last 30 days, word for word, with their pictures."
     },
     {
-      "name": "The signal as we read it",
-      "description": "Coin, direction, entries, stop and targets, and how it ended.",
-      "x-page-title": "Signals"
+      "name": "Signals",
+      "description": "Coin, direction, entries, stop and targets, and how it ended."
     },
     {
-      "name": "Around it",
-      "description": "The analysts, your key, and whether everything runs.",
-      "x-page-title": "Analysts, key and status"
+      "name": "Analysts, key and status",
+      "description": "Who writes, what your key may read, and whether everything runs."
     }
   ],
   "externalDocs": {
