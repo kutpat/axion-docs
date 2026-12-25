@@ -58,17 +58,22 @@ def link(text):
     return "".join(parts)
 
 
+def error_kinds(spec):
+    """Every error with its example. Only those say what to do."""
+    examples = spec["components"]["examples"].items()
+    return {name: kind for name, kind in examples if "x-what-to-do" in kind}
+
+
 def errors(spec):
     problem = spec["components"]["schemas"]["Problem"]
-    examples = spec["components"]["examples"]
     fields = problem["properties"].items()
-    kinds = [(code, examples[code]) for code in problem["properties"]["code"]["enum"]]
+    kinds = error_kinds(spec)
     about = next(text for name, text in sections(spec) if name == "Errors")
 
     page = [
         "# Errors",
         about,
-        f"```json\n{example(examples['invalid_parameter']['value'])}\n```",
+        f"```json\n{example(kinds['invalid_parameter']['value'])}\n```",
         listing((f"`{name}`", link(flat(field["description"]))) for name, field in fields),
         "## All errors",
         table(
@@ -80,11 +85,11 @@ def errors(spec):
                     kind["summary"],
                     "true" if kind["value"]["retry"] else "false",
                 )
-                for code, kind in kinds
+                for code, kind in kinds.items()
             ],
         ),
     ]
-    for code, kind in kinds:
+    for code, kind in kinds.items():
         error = kind["value"]
         page += [
             f'## {code} <a href="#{code}" id="{code}"></a>',

@@ -9,7 +9,7 @@ import json
 import re
 import sys
 
-from build import COPY, ROOT, pages
+from build import COPY, ROOT, error_kinds, pages
 
 DOCS = ROOT / "docs"
 OUR_OWN = {"axion_test_", "axion_live_", "curl", "curl.exe", "null"}
@@ -35,10 +35,11 @@ def anchors(text):
 
 def names(spec):
     """Every word a page may put in code because the API really uses it."""
-    known = set(spec["paths"]) | {"AXION_API_KEY", "Authorization"}
+    known = set(spec["paths"]) | set(error_kinds(spec)) | {"AXION_API_KEY", "Authorization"}
     for schema in spec["components"]["schemas"].values():
         for name, field in schema.get("properties", {}).items():
             known.add(name)
+            known.update(re.findall(r"`([\w.]+)`", field.get("description", "")))
             for part in (field, field.get("items", {}), *field.get("anyOf", [])):
                 known.update(str(word) for word in part.get("enum", []))
                 known.add(str(part.get("const")))
@@ -47,6 +48,14 @@ def names(spec):
             known.add(asked["name"])
             known.update(re.findall(r"`(\w+)`", asked["description"]))
     return known
+
+
+def answers(spec):
+    """The errors each endpoint says it can give."""
+    for path in spec["paths"].values():
+        for status, answer in path["get"]["responses"].items():
+            if status >= "400":
+                yield from re.findall(r"`(\w+)`: ", answer["description"])
 
 
 def fields(value):
@@ -103,7 +112,7 @@ def check(spec):
             yield name, "is not what tools/build.py writes. Run it again"
 
     errors = (DOCS / "errors.md").read_text(encoding="utf-8")
-    for code in spec["components"]["schemas"]["Problem"]["properties"]["code"]["enum"]:
+    for code in sorted({*error_kinds(spec), *answers(spec)}):
         if errors.count(f'<a href="#{code}" id="{code}"></a>') != 1:
             yield "errors.md", f"needs one heading for {code}, because every error links to it"
 
