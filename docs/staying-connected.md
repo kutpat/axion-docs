@@ -18,13 +18,13 @@ All of it is in `data`, as one line of JSON. An empty line ends the event.
 
 ## Remember the number
 
-Every event has a `number` that goes up. Save it once your program has handled the event. After an interruption or a restart, connect again with `after`:
+Every event has a `number` that goes up. Save it once your program has handled the event. `connection.alive` has one too: you have everything up to it, so save it the same way. After an interruption or a restart, connect again with `after`:
 
 ```bash
 curl -N -H "Authorization: Bearer YOUR_KEY" "https://api.axioncrypto.net/v1/stream?after=LAST_NUMBER"
 ```
 
-You first get everything you missed, in the right order, and then what is new. Numbers can be skipped, so a gap doesn't mean that something is missing.
+You first get everything you missed, in the right order. Then the first `connection.alive` says that you have caught up, and everything after it is new. Numbers can be skipped.
 
 When you catch up, an event holds the message or signal as it stands now, not as it was then. Look at the signal's `status` before you do anything with it. Several events can hold the same, so tell them apart by their `number`, not by the `version` of what is in them.
 
@@ -34,7 +34,7 @@ When nothing happens, the stream sends `connection.alive` again and again. If ev
 
 ## When we close it
 
-Before we close a connection, we say why in `connection.closing`. It has the same fields as an [error](errors.md). If `retry` is true, connect again after `retry_after` seconds. If it is false, something has to change first, and `what_to_do` says what.
+Before we close a connection, we say why in `connection.closing`, in the same words as an [error](errors.md). If `retry` is true, connect again after `retry_after` seconds. If it is false, something has to change first, and `what_to_do` says what.
 
 ## Begin with what is already there
 
@@ -45,14 +45,14 @@ A new stream begins with what comes next. If your program also needs the signals
 
 This way nothing falls between the two steps.
 
-`/v1/signals` has the signals that are waiting or open. One that is no longer in it has ended, and `/v1/signals/{id}` says how.
+`/v1/signals` has the signals that are waiting or open. One that is no longer in it has ended. `/v1/signals/{id}` says how, as long as we [keep it](how-it-works.md#how-long-things-are-kept).
 
 ## When to load the list again
 
 If your program keeps its own list of messages or signals, load it again in two cases:
 
-* The error [`event_too_old`](errors.md#event_too_old) comes. The number is older than the [events we keep](how-it-works.md#how-long-things-are-kept), or it is from your other key. A program without a list simply goes on with the `event_number` in the error.
-* Messages or signals were off for a while and are back on. What happened in between [isn't sent later](how-it-works.md#when-something-is-off).
+* The error [`event_too_old`](errors.md#event_too_old) comes. The number is older than the [events we keep](how-it-works.md#how-long-things-are-kept), or it is from your other key. Load the list, then go on with the `event_number` from the error.
+* Messages or signals were `off` and are `on` again. What happened in between [isn't sent later](how-it-works.md#when-something-is-off). If your program was never told `off`, it has missed nothing.
 
 ## Without an open connection
 

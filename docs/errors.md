@@ -23,7 +23,7 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
 - `title`: The error in a few words. Always the same for one `code`.
 - `status`: The HTTP status.
 - `code`: Which error it is. Check this one in your program.
-- `reason`: For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.
+- `reason`: For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_membership`: there is none. `ended`: it has ended. `paused`: it is paused. `no_payment`: it has no payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.
 - `detail`: What happened this time.
 - `what_to_do`: The next step.
 - `retry`: Whether the same request can work later.
@@ -54,6 +54,7 @@ Errors all have the same shape (`Problem`): what happened, what to do, whether t
 | [`signals_off`](#signals_off) | 503 | Signals are switched off | true |
 | [`api_off`](#api_off) | 503 | The API is switched off | true |
 | [`data_not_current`](#data_not_current) | 503 | We can't confirm that this is current | true |
+| [`image_not_ready`](#image_not_ready) | 503 | This picture isn't here yet | true |
 | [`restarting`](#restarting) | 503 | The API is restarting | true |
 | [`internal_error`](#internal_error) | 500 | Something went wrong on our side | true |
 
@@ -101,7 +102,7 @@ The request came over plain http.
 
 **This needs an active membership** (403)
 
-A live key only works with VIP and a payment on record. `reason` says what is missing.
+A live key only works with a membership that has a payment on record. `reason` says what is missing.
 
 **What to do:** It depends on `reason`: follow `what_to_do` in the answer. A test key works without a membership.
 
@@ -157,7 +158,7 @@ A key can make 60 requests a minute, up to 20 of them at once. Pictures are coun
 
 **Too many connections** (429)
 
-A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`.
+A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code.
 
 **What to do:** Wait `retry_after` seconds. After a lost connection, wait one second before the next attempt and twice as long after every failure, up to 30 seconds.
 
@@ -199,7 +200,7 @@ Axion has switched the signals off for now.
 
 Axion has switched the API off for now.
 
-**What to do:** Try again later. `/v1/status` shows when it is back.
+**What to do:** Try again later and go on after the last event you handled. `/v1/status` shows when it is back.
 
 ## data_not_current <a href="#data_not_current" id="data_not_current"></a>
 
@@ -208,6 +209,14 @@ Axion has switched the API off for now.
 We can't tell right now whether we have the newest data, so we don't show any.
 
 **What to do:** Try again in `retry_after` seconds. `/v1/status` shows when it works again.
+
+## image_not_ready <a href="#image_not_ready" id="image_not_ready"></a>
+
+**This picture isn't here yet** (503)
+
+Axion hasn't received this picture from Discord yet.
+
+**What to do:** Try again in `retry_after` seconds.
 
 ## restarting <a href="#restarting" id="restarting"></a>
 

@@ -80,7 +80,7 @@ A signal can be over at once. Then it comes as `signal.closed` or `signal.cancel
 
 * Prices are text, like `"0.0001234"`, so that no digit gets lost.
 * Times are in UTC.
-* `null` means that the analyst didn't say it, or that it hasn't happened yet.
+* `null` means that the analyst didn't say it, or that it hasn't happened yet. If we couldn't read it, `warnings` says so, for example with `stop_unclear`.
 * If you have two copies of a message or signal, the one with the higher `version` is newer. To tell events apart, use their `number`: after an interruption, several can hold the same version.
 * The names of analysts can change. Their `id` stays.
-* Fields and events may be added. Let your program ignore what it doesn't know.
+* Fields and words may be added. Let your program ignore [what it doesn't know](how-it-works.md#what-can-change).

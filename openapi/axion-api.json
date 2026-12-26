@@ -3,7 +3,7 @@
   "info": {
     "title": "Axion API",
     "summary": "Original messages and signals for members",
-    "description": "The original messages and signals of Axion's analysts, for members' own software. The API only\nreads. It never places a trade and suggests no position size.\n\n**The words.** A *message* is what an analyst wrote in Discord, word for word. A *signal* is\nwhat Axion read from it: coin, direction, entries, stop, targets, and how it ended. An *event*\nsays that one of them is new or has changed.\n\n**Keys.** Send your key as `Authorization: Bearer <key>`, never in an address. A *test key*\n(`axion_test_…`) is free and works with made-up data: the same endpoints, every object marked\n`test: true`, coins that exist at no exchange. A *live key* (`axion_live_…`) needs an active\nmembership with a payment on record. Both are made at https://axioncrypto.net/account/api. Keep the key in an\nenvironment variable, by convention `AXION_API_KEY`. In a web page only a test key works. With a\nlive key, let a server of your own ask and hand on what the page shows.\n\n**Getting everything.** Keep `/v1/stream` open and remember the `number` of the last event you\nhandled. After an interruption connect again with `after` set to it, and you get what you missed,\nup to 30 days back. Each of these events holds the message or signal as it stands now, so several\ncan hold the same. Without `after` a stream begins with what comes next. If you also want what is\nalready there, load `/v1/messages` and `/v1/signals` first, page by page as long as there is a\n`next_cursor`, then connect with `after` set to the smallest `event_number` of all these answers.\nPrograms that can't keep a connection open ask `/v1/events` instead. A small Python program that\ndoes all of this: https://github.com/kutpat/axion-api-example\n\n**When something is off.** Axion can switch messages or signals off for a while. The stream stays\nopen and says so at once in `connection.alive`; `/v1/events` says it in every answer. What happens\nmeanwhile isn't sent later, so load `/v1/messages` or `/v1/signals` again once they are back `on`.\n\n**How long things are kept.** Messages, events and ended signals: 30 days. Signals that are\nwaiting or open: as long as they are. Made-up data for test keys: two hours.\n\n**The stream** consists of server-sent events. Each has the lines `id` (the event's number),\n`event` (its type) and `data` (one line of JSON), and ends with an empty line. Three kinds have\nno `id`: `connection.opened` at the start, `connection.alive` when nothing else came for 15\nseconds, and `connection.closing` before we close, with the reason, for example a membership that\nended or a newer stream with the same key, and in `retry` whether to come back. If nothing arrives\nfor 45 seconds, the connection is broken: connect again. Wait one second first, and twice as long\nafter every failure, up to 30 seconds.\n\n**What `open` means.** Neither the analyst nor the market has ended the signal, as far as we\nknow. Analysts sometimes forget to end one; `last_message_at` says when they last wrote about\nit. What only the market shows, like a target or a stop, arrives minutes later.\n\n**Signatures.** With `signature` a program can check that a message or signal comes from Axion. It\nis `<key id>.<Ed25519 signature in base64url>`, made over that message or signal without its\n`signature`, written as JSON with the keys sorted at every level, no spaces, and characters outside\nASCII as they are (RFC 8785). Public keys, in base64url: `live1` is `3V7ssJy3HMo1gtDur6eATlP_NbCk7waikRe6hvtLh9Y`, and\n`test`, for made-up data, is `9W054dIMSBwh3M6IWYlUxQJ2dStrwl7lwCgkvMUNVTg`. A new key gets a new id and is listed here.\n\n**Limits.** 60 requests a minute for each key, up to 20 of\nthem at once; pictures are counted separately with the same numbers. Every answer says in\n`X-RateLimit-Remaining` how many are possible right now. 2 streams can\nbe open for each key; one more closes the oldest. Opening one counts as a request, and\n10 in a minute are the most.\n\n**Errors** all have the same shape (`Problem`): what happened, what to do, whether trying again\nhelps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person\nhas to change something first, except for `event_too_old`, which a program can solve by itself. A\nprogram that waits for a person asks every five minutes at most.\n\n**Trying out every case.** With a test key, every endpoint that needs a key takes\n`simulate=<error code>` and answers with that error, even with one it never gives by itself.\n`after=1` leads to a real `event_too_old`, which a program should get over without help.\n`/v1/stream` and `/v1/events` also take the name of a short story, which always goes the same way:\n\n- `message_posted`: a message with a picture.\n- `message_edited`: a message, then the analyst changes it.\n- `message_deleted`: a message, then the analyst removes it. Whoever was away only gets the deletion.\n- `signal_created`: a message, then the signal Axion read from it.\n- `signal_updated`: a signal that changes in every way there is and stays open.\n- `signal_closed`: a signal that reaches its first target and then its stop.\n- `signal_cancelled`: a signal whose entry is never reached.\n- `connection_closing`: like `signal_closed`, but after two events the stream ends with `connection.closing`. Connect again with the last number and you get the rest.\n- `connection_lost`: the same, but the connection breaks without a word.\n- `switched_off`: a message, then signals are off for a moment. The one made meanwhile isn't sent, only its next change.\n- `bad_signature`: a message, then a signal with a wrong signature. A program that checks signatures leaves it out.\n\nEvery story has event numbers of its own, beginning with 1, so leave `after` out. When it is\ntold, the stream stays open and quiet. `/v1/events` tells it all at once, like after an\ninterruption: every event already shows how it ends. Its messages, signals and pictures can also be\nloaded one by one.\n\n**What can change.** Fields, event types and words (another `end_reason`, for example) may be\nadded to `/v1`; ignore what you don't know. Nothing is removed and nothing gets another meaning.\n",
+    "description": "The original messages and signals of Axion's analysts, for members' own software. The API only\nreads. It never places a trade and suggests no position size.\n\n**The words.** A *message* is what an analyst wrote in Discord, word for word. A *signal* is\nwhat Axion read from it: coin, direction, entries, stop, targets, and how it ended. An *event*\nsays that one of them is new or has changed.\n\n**Keys.** Send your key as `Authorization: Bearer <key>`, never in an address. A *test key*\n(`axion_test_…`) is free and works with made-up data: the same endpoints, every object marked\n`test: true`, coins that exist at no exchange. A *live key* (`axion_live_…`) needs an active\nmembership with a payment on record. Both are made at https://axioncrypto.net/account/api. Keep the key in an\nenvironment variable, by convention `AXION_API_KEY`. In a web page only a test key works. With a\nlive key, let a server of your own ask and hand on what the page shows.\n\n**Getting everything.** Keep `/v1/stream` open. Every event has a `number`, and so has\n`connection.alive`: you have everything up to it. Remember the last one. After an interruption\nconnect again with `after` set to it, and you get what you missed, up to 30 days back. Each of\nthese events holds the message or signal as it stands now, so several can hold the same, and of a\nmessage that was deleted meanwhile only the deletion comes. Without `after` a stream begins with\nwhat comes next. If you also want what is already there, load `/v1/messages` and `/v1/signals`\nfirst, page by page as long as there is a `next_cursor`, then connect with `after` set to the\nsmallest `event_number` of all these answers. Programs that can't keep a connection open ask\n`/v1/events` instead. A small Python program that does all of this: https://github.com/kutpat/axion-api-example\n\n**When something is off.** Axion can switch messages or signals `off` for a while. The stream stays\nopen and says so at once in `connection.alive`; `/v1/events` says it in every answer. What happens\nuntil they are `on` again isn't sent later, so load `/v1/messages` or `/v1/signals` again then. If\nyour program was never told `off`, it has missed nothing, even if it was away. `delayed` means that\nthe newest may be missing right now. A stream then goes on by itself as soon as we have it, and\nnothing is lost; other requests can answer `data_not_current` until then.\n\n**How long things are kept.** Messages, events and ended signals: 30 days. Signals that are\nwaiting or open: as long as they are. Made-up data for test keys: two hours. What gets too old\nleaves without an event.\n\n**Times and numbers.** Every time is in UTC with milliseconds, always written like\n`2026-12-01T14:03:06.120Z`. Prices and percentages are text, so that nothing is rounded on the way.\n\n**The stream** consists of server-sent events. Each has the lines `id` (its number), `event` (its\ntype) and `data` (one line of JSON), and ends with an empty line. Three of them are about the\nconnection itself: `connection.opened` at the start; `connection.alive` as soon as you have\neverything you missed, and then whenever nothing else came for 15 seconds; and\n`connection.closing` before we close, with the reason, for example a membership that ended or a\nnewer stream with the same key, and in `retry` whether to come back. The first and the last have\nno `id`. If nothing arrives for 45 seconds, the connection is broken: connect again. Wait one\nsecond first, and twice as long after every failure, up to 30 seconds. Once a connection has held\nfor 15 seconds, begin with one second again.\n\n**What `open` means.** Neither the analyst nor the market has ended the signal, as far as we\nknow. Analysts sometimes forget to end one; `last_message_at` says when they last wrote about\nit. What only the market shows, like a target or a stop, arrives minutes later.\n\n**Signatures.** With `signature` a program can check that a message or signal comes from Axion. It\nis `<key id>.<Ed25519 signature in base64url>`, made over that message or signal as it arrived,\nwith every field but `signature`, also those you don't know. It is written as JSON with the keys\nsorted at every level, no spaces, and characters outside ASCII as they are (RFC 8785). Public keys,\nin base64url: `live1` is `3V7ssJy3HMo1gtDur6eATlP_NbCk7waikRe6hvtLh9Y`, and `test`, for made-up data, is\n`9W054dIMSBwh3M6IWYlUxQJ2dStrwl7lwCgkvMUNVTg`. A new key has an id of its own and is listed here first.\n\n**Limits.** 60 requests a minute for each key, up to 20 of\nthem at once; pictures are counted separately with the same numbers. Every answer says in\n`X-RateLimit-Remaining` how many are possible right now. 2 streams can\nbe open for each key; one more closes the oldest. Opening one counts as a request, and\n10 in a minute are the most.\n\n**Errors** all have the same shape (`Problem`): what happened, what to do, whether trying again\nhelps, and after how many seconds. Decide by `code` and `retry`. Where `retry` is false, a person\nhas to change something first, except for `event_too_old`, which a program can solve by itself. A\nprogram that waits for a person asks every five minutes at most.\n\n**Trying out every case.** With a test key, every endpoint that needs a key takes\n`simulate=<error code>` and answers with that error, even with one it never gives by itself.\n`after=1` leads to a real `event_too_old`, which a program should get over without help.\n`/v1/stream` and `/v1/events` also take the name of a short story, which always goes the same way:\n\n- `message_posted`: a message with a picture.\n- `message_edited`: a message, then the analyst changes it.\n- `message_deleted`: a message, then the analyst removes it. Whoever was away only gets the deletion.\n- `signal_created`: a message, then the signal Axion read from it.\n- `signal_updated`: a signal that changes in every way there is and stays open.\n- `signal_closed`: a signal that reaches its first target and then its stop.\n- `signal_cancelled`: a signal whose entry is never reached.\n- `connection_closing`: like `signal_closed`, but after two events the stream ends with `connection.closing`. Connect again with the last number and you get the rest.\n- `connection_lost`: the same, but the connection breaks without a word.\n- `connection_silent`: the same, but the connection stays open and nothing more comes, not even `connection.alive`.\n- `switched_off`: a message, then signals are off for a moment. The one made meanwhile isn't sent, only its next change.\n- `bad_signature`: a message, then a signal with a wrong signature. A program that checks signatures leaves it out.\n\nEvery story has event numbers of its own, beginning with 1, so leave `after` out. When it is\ntold, the stream stays open and quiet. `/v1/events` tells it all at once, like after an\ninterruption: every event already shows how it ends. Its messages, signals and pictures can be\nloaded one by one, but the lists don't have them.\n\n**What can change.** Fields can be added to `/v1`, and words to every list that isn't an `enum`\nhere; ignore what you don't know. After an `end_reason` you don't know, the signal is over all\nthe same: `status` counts. With another word in `changed`, take the signal as it is now. Another\none in `warnings` says that something needs a closer look, and of another error `code`, `retry` says\nwhat to do. A new kind of event only comes to programs that ask for it. The numbers under *Limits*\ncan change too; `/v1/me` has yours. Nothing is removed and nothing gets another meaning.\n",
     "version": "1.0.0"
   },
   "servers": [
@@ -35,13 +35,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Begin with everything after this event number. Without it, the stream begins with what comes next.",
+              "description": "Begin with everything after this event number, or with `0` at the oldest event there is. Without it, the stream begins with what comes next.",
               "examples": [
                 10482
               ],
               "title": "After"
             },
-            "description": "Begin with everything after this event number. Without it, the stream begins with what comes next."
+            "description": "Begin with everything after this event number, or with `0` at the oldest event there is. Without it, the stream begins with what comes next."
           },
           {
             "name": "analyst",
@@ -77,13 +77,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
+              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `connection_silent`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
               "examples": [
                 "signal_closed"
               ],
               "title": "Simulate"
             },
-            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
+            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `connection_silent`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
           },
           {
             "name": "last-event-id",
@@ -135,7 +135,22 @@
                     {
                       "$ref": "#/components/schemas/ConnectionClosing"
                     }
-                  ]
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "message.posted": "#/components/schemas/MessageEvent",
+                      "message.edited": "#/components/schemas/MessageEvent",
+                      "message.deleted": "#/components/schemas/MessageDeletedEvent",
+                      "signal.created": "#/components/schemas/SignalEvent",
+                      "signal.closed": "#/components/schemas/SignalEvent",
+                      "signal.cancelled": "#/components/schemas/SignalEvent",
+                      "signal.updated": "#/components/schemas/SignalUpdatedEvent",
+                      "connection.opened": "#/components/schemas/ConnectionOpened",
+                      "connection.alive": "#/components/schemas/ConnectionAlive",
+                      "connection.closing": "#/components/schemas/ConnectionClosing"
+                    }
+                  }
                 },
                 "examples": {
                   "message.posted": {
@@ -223,7 +238,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -256,7 +271,7 @@
             }
           },
           "429": {
-            "description": "`rate_limited`: A key can make 60 requests a minute, up to 20 of them at once. Pictures are counted separately. Without a key it is less. `too_many_connections`: A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`. `address_locked`: Too many requests came with a wrong key.",
+            "description": "`rate_limited`: A key can make 60 requests a minute, up to 20 of them at once. Pictures are counted separately. Without a key it is less. `too_many_connections`: A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code. `address_locked`: Too many requests came with a wrong key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -364,13 +379,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Everything after this event number. Without it you get no events, only the number to begin with.",
+              "description": "Everything after this event number, or with `0` from the oldest event there is. Without it you get no events, only the number to begin with.",
               "examples": [
                 10482
               ],
               "title": "After"
             },
-            "description": "Everything after this event number. Without it you get no events, only the number to begin with."
+            "description": "Everything after this event number, or with `0` from the oldest event there is. Without it you get no events, only the number to begin with."
           },
           {
             "name": "limit",
@@ -423,13 +438,13 @@
                   "type": "null"
                 }
               ],
-              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
+              "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `connection_silent`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*.",
               "examples": [
                 "signal_closed"
               ],
               "title": "Simulate"
             },
-            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
+            "description": "Test keys only. One of `message_posted`, `message_edited`, `message_deleted`, `signal_created`, `signal_updated`, `signal_closed`, `signal_cancelled`, `connection_closing`, `connection_lost`, `connection_silent`, `switched_off`, `bad_signature`: plays that story, with event numbers of its own. Leave `after` out to begin at the start. Or the code of an error. See *Trying out every case*."
           }
         ],
         "responses": {
@@ -637,7 +652,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -953,7 +968,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1184,7 +1199,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1307,7 +1322,7 @@
           "Messages"
         ],
         "summary": "A picture from a message",
-        "description": "The picture itself. If it hasn't arrived yet, this waits for up to five seconds.",
+        "description": "The picture itself. If it hasn't arrived yet, this waits for up to five seconds and\nthen answers `image_not_ready`.",
         "operationId": "getImage",
         "parameters": [
           {
@@ -1443,7 +1458,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1520,7 +1535,7 @@
             }
           },
           "503": {
-            "description": "`busy`: The API has a lot to do right now. Connections that are open go on. `messages_off`: Axion has switched the original messages off for now. `api_off`: Axion has switched the API off for now. `data_not_current`: We can't tell right now whether we have the newest data, so we don't show any. `restarting`: The API is being updated, which takes a few seconds.",
+            "description": "`busy`: The API has a lot to do right now. Connections that are open go on. `messages_off`: Axion has switched the original messages off for now. `api_off`: Axion has switched the API off for now. `data_not_current`: We can't tell right now whether we have the newest data, so we don't show any. `image_not_ready`: Axion hasn't received this picture from Discord yet. `restarting`: The API is being updated, which takes a few seconds.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1538,6 +1553,9 @@
                   },
                   "data_not_current": {
                     "$ref": "#/components/examples/data_not_current"
+                  },
+                  "image_not_ready": {
+                    "$ref": "#/components/examples/image_not_ready"
                   },
                   "restarting": {
                     "$ref": "#/components/examples/restarting"
@@ -1566,7 +1584,7 @@
           "Signals"
         ],
         "summary": "Every signal that is waiting or open",
-        "description": "The most recently posted first. `waiting` and `open` ones are listed however old\nthey are.",
+        "description": "The most recently posted first, however old they are. With `status` you also get those\nthat ended in the last 30 days. One you hold as waiting or open and don't find here any\nmore has ended; `/v1/signals/{id}` says how.",
         "operationId": "listSignals",
         "parameters": [
           {
@@ -1859,7 +1877,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2155,7 +2173,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2377,7 +2395,7 @@
             }
           },
           "403": {
-            "description": "`membership_required`: A live key only works with VIP and a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
+            "description": "`membership_required`: A live key only works with a membership that has a payment on record. `reason` says what is missing. `blocked`: Axion has blocked API access for this account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2883,7 +2901,7 @@
   "components": {
     "schemas": {
       "Access": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "What a key may read.",
         "properties": {
           "allowed": {
@@ -2897,22 +2915,22 @@
           "reason": {
             "anyOf": [
               {
-                "enum": [
+                "type": "string",
+                "x-extensible-enum": [
                   "test_key",
                   "discord_not_linked",
-                  "no_vip",
+                  "no_membership",
                   "ended",
                   "paused",
                   "no_payment",
                   "role_missing"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Why not. `test_key`: a test key gets made-up data only. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.",
+            "description": "Why not. `test_key`: a test key gets made-up data only. `discord_not_linked`: the Axion account has no Discord account linked. `no_membership`: there is none. `ended`: it has ended. `paused`: it is paused. `no_payment`: it has no payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.",
             "examples": [
               null
             ],
@@ -2944,7 +2962,7 @@
         "type": "object"
       },
       "Analyst": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "Who writes the messages and gives the signals.",
         "properties": {
           "id": {
@@ -2972,7 +2990,7 @@
         "type": "object"
       },
       "AnalystList": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "data": {
             "description": "All analysts in this API.",
@@ -2990,12 +3008,12 @@
         "type": "object"
       },
       "ConnectionAlive": {
-        "additionalProperties": false,
-        "description": "Comes when nothing else came for 15 seconds, so that a program can tell quiet from\nbroken, and at once when messages or signals are switched off or on again. It has no number of\nits own.",
+        "additionalProperties": true,
+        "description": "Comes as soon as you have everything you missed, then whenever nothing else came for 15\nseconds, so that a program can tell quiet from broken, and at once when messages or signals\nare switched off or on again.",
         "properties": {
           "type": {
             "const": "connection.alive",
-            "description": "The connection still stands.",
+            "description": "The connection stands.",
             "examples": [
               "connection.alive"
             ],
@@ -3012,9 +3030,9 @@
             "type": "string"
           },
           "number": {
-            "description": "The newest number so far. It can be higher than that of the last event you got: some changes are no event, and others are about an analyst you left out.",
+            "description": "You have everything up to this number, so you can go on after it as after an event. It can be higher than that of the last event you got: some changes are no event, and others are about an analyst you left out.",
             "examples": [
-              10481
+              10482
             ],
             "title": "Number",
             "type": "integer"
@@ -3057,8 +3075,8 @@
         "type": "object"
       },
       "ConnectionClosing": {
-        "additionalProperties": false,
-        "description": "The last line of a stream that we close, with the fields of an error.",
+        "additionalProperties": true,
+        "description": "The last line of a stream that we close. It says why in the same words as an error.",
         "properties": {
           "type": {
             "const": "connection.closing",
@@ -3080,7 +3098,12 @@
           },
           "code": {
             "description": "Why. The same codes as for other errors.",
-            "enum": [
+            "examples": [
+              "restarting"
+            ],
+            "title": "Code",
+            "type": "string",
+            "x-extensible-enum": [
               "key_missing",
               "key_malformed",
               "key_unknown",
@@ -3100,14 +3123,10 @@
               "signals_off",
               "api_off",
               "data_not_current",
+              "image_not_ready",
               "restarting",
               "internal_error"
-            ],
-            "examples": [
-              "restarting"
-            ],
-            "title": "Code",
-            "type": "string"
+            ]
           },
           "title": {
             "description": "The reason in a few words.",
@@ -3120,15 +3139,15 @@
           "reason": {
             "anyOf": [
               {
-                "enum": [
+                "type": "string",
+                "x-extensible-enum": [
                   "discord_not_linked",
-                  "no_vip",
+                  "no_membership",
                   "ended",
                   "paused",
                   "no_payment",
                   "role_missing"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
@@ -3211,8 +3230,8 @@
         "type": "object"
       },
       "ConnectionOpened": {
-        "additionalProperties": false,
-        "description": "The first line of every stream. It has no number of its own.",
+        "additionalProperties": true,
+        "description": "The first line of every stream. What you missed comes next.",
         "properties": {
           "type": {
             "const": "connection.opened",
@@ -3231,14 +3250,6 @@
             "format": "date-time",
             "title": "At",
             "type": "string"
-          },
-          "number": {
-            "description": "The newest number so far. Everything after your last one and up to this one comes next.",
-            "examples": [
-              10481
-            ],
-            "title": "Number",
-            "type": "integer"
           },
           "messages": {
             "description": "Whether original messages are flowing: `on`, `delayed` or `off`. `connection.alive` explains the words.",
@@ -3270,7 +3281,6 @@
         "required": [
           "type",
           "at",
-          "number",
           "messages",
           "signals"
         ],
@@ -3278,7 +3288,7 @@
         "type": "object"
       },
       "DeletedMessage": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "What is left of a message the analyst removed.",
         "properties": {
           "id": {
@@ -3334,7 +3344,7 @@
         "type": "object"
       },
       "Embed": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A box Discord shows inside a message. Its words are in the message's `text` as well.",
         "properties": {
           "title": {
@@ -3425,7 +3435,7 @@
         "type": "object"
       },
       "EmbedField": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "One titled line inside an embed.",
         "properties": {
           "name": {
@@ -3453,7 +3463,7 @@
         "type": "object"
       },
       "Entry": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "One place where the signal gets in.",
         "properties": {
           "label": {
@@ -3573,12 +3583,24 @@
         "type": "object"
       },
       "EventList": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "data": {
             "description": "The events, oldest first.",
             "items": {
-              "anyOf": [
+              "discriminator": {
+                "mapping": {
+                  "message.deleted": "#/components/schemas/MessageDeletedEvent",
+                  "message.edited": "#/components/schemas/MessageEvent",
+                  "message.posted": "#/components/schemas/MessageEvent",
+                  "signal.cancelled": "#/components/schemas/SignalEvent",
+                  "signal.closed": "#/components/schemas/SignalEvent",
+                  "signal.created": "#/components/schemas/SignalEvent",
+                  "signal.updated": "#/components/schemas/SignalUpdatedEvent"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
                 {
                   "$ref": "#/components/schemas/MessageEvent"
                 },
@@ -3650,7 +3672,7 @@
         "type": "object"
       },
       "FlowStatus": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "state": {
             "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
@@ -3690,7 +3712,7 @@
         "type": "object"
       },
       "Limit": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "limit": {
             "description": "Requests a minute.",
@@ -3726,7 +3748,7 @@
         "type": "object"
       },
       "Limits": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "requests": {
             "$ref": "#/components/schemas/Limit",
@@ -3763,7 +3785,7 @@
         "type": "object"
       },
       "Me": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "The key that asks, and what it can do.",
         "properties": {
           "key": {
@@ -3827,7 +3849,7 @@
         "type": "object"
       },
       "Message": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "What an analyst wrote in Discord, word for word.",
         "properties": {
           "id": {
@@ -3901,7 +3923,7 @@
             "type": "array"
           },
           "images": {
-            "description": "Its pictures, as paths on this API. Load them with your key. A picture can arrive a few seconds after the text; the request waits for it.",
+            "description": "Its pictures, as paths on this API. Load them with your key. A picture can arrive a few seconds after the text; the request waits for it. Load them again after a `message.edited`: the same path can be another picture then.",
             "examples": [
               [
                 "/v1/messages/1560001112223334445/images/1"
@@ -3929,7 +3951,7 @@
             "title": "Reply To"
           },
           "signals": {
-            "description": "The signals this message belongs to. Empty until Axion has read it, and for good if it isn't about a signal. When it is filled in, that is no event of its own.",
+            "description": "The signals this message belongs to. Empty until Axion has read it, and for good if it isn't about a signal. Filling it in is no event of its own: the signal's event names the message in `messages`.",
             "examples": [
               [
                 "AXN-2026-12-01-01084"
@@ -3985,7 +4007,7 @@
         "type": "object"
       },
       "MessageDeletedEvent": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "An analyst removed a message.",
         "properties": {
           "number": {
@@ -3997,7 +4019,7 @@
             "type": "integer"
           },
           "at": {
-            "description": "When it happened or Axion learned of it.",
+            "description": "When Axion recorded it. The message or signal says when it happened, for example in `posted_at` or `reached_at`.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
             ],
@@ -4029,7 +4051,7 @@
         "type": "object"
       },
       "MessageEvent": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "An analyst wrote a message or changed one.",
         "properties": {
           "number": {
@@ -4041,7 +4063,7 @@
             "type": "integer"
           },
           "at": {
-            "description": "When it happened or Axion learned of it.",
+            "description": "When Axion recorded it. The message or signal says when it happened, for example in `posted_at` or `reached_at`.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
             ],
@@ -4076,7 +4098,7 @@
         "type": "object"
       },
       "MessageList": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "data": {
             "description": "The messages, newest first.",
@@ -4119,7 +4141,7 @@
         "type": "object"
       },
       "Problem": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "What the API answers when it can't do what was asked.",
         "properties": {
           "type": {
@@ -4148,7 +4170,12 @@
           },
           "code": {
             "description": "Which error it is. Check this one in your program.",
-            "enum": [
+            "examples": [
+              "rate_limited"
+            ],
+            "title": "Code",
+            "type": "string",
+            "x-extensible-enum": [
               "key_missing",
               "key_malformed",
               "key_unknown",
@@ -4168,34 +4195,30 @@
               "signals_off",
               "api_off",
               "data_not_current",
+              "image_not_ready",
               "restarting",
               "internal_error"
-            ],
-            "examples": [
-              "rate_limited"
-            ],
-            "title": "Code",
-            "type": "string"
+            ]
           },
           "reason": {
             "anyOf": [
               {
-                "enum": [
+                "type": "string",
+                "x-extensible-enum": [
                   "discord_not_linked",
-                  "no_vip",
+                  "no_membership",
                   "ended",
                   "paused",
                   "no_payment",
                   "role_missing"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
               }
             ],
             "default": null,
-            "description": "For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_vip`: there is no VIP membership. `ended`: VIP has ended. `paused`: the membership is paused. `no_payment`: VIP without a payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.",
+            "description": "For `membership_required`: what is missing. `discord_not_linked`: the Axion account has no Discord account linked. `no_membership`: there is none. `ended`: it has ended. `paused`: it is paused. `no_payment`: it has no payment on record, like a trial, free days or a gift. `role_missing`: the Discord account doesn't have the VIP role.",
             "examples": [
               null
             ],
@@ -4280,7 +4303,7 @@
         "type": "object"
       },
       "RecentError": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "at": {
             "description": "When.",
@@ -4326,7 +4349,7 @@
         "type": "object"
       },
       "Reduction": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A part of the position the analyst closed, apart from the targets.",
         "properties": {
           "percent": {
@@ -4385,7 +4408,7 @@
         "type": "object"
       },
       "ServiceStatus": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "Whether everything runs.",
         "properties": {
           "status": {
@@ -4430,7 +4453,7 @@
         "type": "object"
       },
       "Signal": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "What Axion read from an analyst's messages, as it stands now.",
         "properties": {
           "id": {
@@ -4458,7 +4481,8 @@
           "end_reason": {
             "anyOf": [
               {
-                "enum": [
+                "type": "string",
+                "x-extensible-enum": [
                   "stop_reached",
                   "targets_reached",
                   "closed_by_analyst",
@@ -4466,8 +4490,7 @@
                   "entry_never_reached",
                   "target_before_entry",
                   "not_a_signal"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
@@ -4539,7 +4562,7 @@
                 "type": "null"
               }
             ],
-            "description": "The stop that counts now. Null if there is none.",
+            "description": "The stop that counts now. Null if there is none, or if it couldn't be read: then `warnings` holds `stop_unclear`.",
             "examples": [
               {
                 "break_even": false,
@@ -4621,25 +4644,25 @@
                 "type": "null"
               }
             ],
-            "description": "For a `market` entry: the price the analyst named, or the market price when it was posted. The latter can follow a few minutes later, without an event.",
+            "description": "For a `market` entry: the price the analyst named, or the market price when it was posted. The latter can follow a few minutes later.",
             "examples": [
               "182.4"
             ],
             "title": "Reference Price"
           },
           "warnings": {
-            "description": "Where the numbers contradict each other (`stop_on_wrong_side`, `target_on_wrong_side`), a stop could not be read (`stop_unclear`), or Axion has no prices for the coin (`not_tracked`): then only the analyst's messages can change or end the signal.",
+            "description": "What needs a closer look. `stop_on_wrong_side`, `target_on_wrong_side`: the numbers contradict each other. `stop_unclear`: the analyst gave a stop that couldn't be read. `not_tracked`: Axion has no prices for the coin, so only the analyst's messages can change or end the signal.",
             "examples": [
               []
             ],
             "items": {
-              "enum": [
+              "type": "string",
+              "x-extensible-enum": [
                 "stop_on_wrong_side",
                 "target_on_wrong_side",
                 "stop_unclear",
                 "not_tracked"
-              ],
-              "type": "string"
+              ]
             },
             "title": "Warnings",
             "type": "array"
@@ -4776,7 +4799,7 @@
         "type": "object"
       },
       "SignalEvent": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A signal is new or over.",
         "properties": {
           "number": {
@@ -4788,7 +4811,7 @@
             "type": "integer"
           },
           "at": {
-            "description": "When it happened or Axion learned of it.",
+            "description": "When Axion recorded it. The message or signal says when it happened, for example in `posted_at` or `reached_at`.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
             ],
@@ -4824,7 +4847,7 @@
         "type": "object"
       },
       "SignalList": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "data": {
             "description": "The signals, the most recently posted first.",
@@ -4867,8 +4890,8 @@
         "type": "object"
       },
       "SignalUpdatedEvent": {
-        "additionalProperties": false,
-        "description": "A signal goes on, and something about it changed.",
+        "additionalProperties": true,
+        "description": "Something about a signal changed. It can be the first you hear of it, and it can come\nafter its end.",
         "properties": {
           "number": {
             "description": "Goes up with every event and can skip numbers. No two events have the same one. After an interruption, ask for everything after the last one you handled.",
@@ -4879,7 +4902,7 @@
             "type": "integer"
           },
           "at": {
-            "description": "When it happened or Axion learned of it.",
+            "description": "When Axion recorded it. The message or signal says when it happened, for example in `posted_at` or `reached_at`.",
             "examples": [
               "2026-12-01T14:03:07.310Z"
             ],
@@ -4897,7 +4920,7 @@
             "type": "string"
           },
           "changed": {
-            "description": "`entry_reached` and `target_reached`: the price got there. `reduced`: the analyst closed a part. `entries`, `stop`, `targets`, `leverage`, `warnings`: these are different now. `corrected`: something told earlier was wrong, for example an end or the coin's name. What has no word here, like `last_message_at`, changes without an event.",
+            "description": "`entry_reached` and `target_reached`: the price got there. `reduced`: the analyst closed a part. `entries`, `stop`, `targets`, `leverage`, `warnings`, `reference_price`: these are different now. `messages`: the analyst wrote about it, or removed such a message. `corrected`: something told earlier was wrong, for example an end or the coin's name. Only a corrected time or an analyst's new name comes without an event.",
             "examples": [
               [
                 "target_reached",
@@ -4905,7 +4928,8 @@
               ]
             ],
             "items": {
-              "enum": [
+              "type": "string",
+              "x-extensible-enum": [
                 "entry_reached",
                 "target_reached",
                 "reduced",
@@ -4914,9 +4938,10 @@
                 "targets",
                 "leverage",
                 "warnings",
+                "reference_price",
+                "messages",
                 "corrected"
-              ],
-              "type": "string"
+              ]
             },
             "title": "Changed",
             "type": "array"
@@ -4937,7 +4962,7 @@
         "type": "object"
       },
       "SignalWithMessages": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "One signal and where it came from.",
         "properties": {
           "signal": {
@@ -4961,7 +4986,7 @@
         "type": "object"
       },
       "SignalsStatus": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "state": {
             "description": "`on`: flowing. `off`: Axion has switched it off. `delayed`: we can't tell right now whether we have the newest.",
@@ -5018,7 +5043,7 @@
         "type": "object"
       },
       "Stop": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "Where the signal is given up.",
         "properties": {
           "price": {
@@ -5100,7 +5125,7 @@
         "type": "object"
       },
       "Target": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "Where the signal takes profit.",
         "properties": {
           "label": {
@@ -5546,17 +5571,16 @@
         "value": {
           "type": "connection.opened",
           "at": "2026-12-01T14:00:00.000Z",
-          "number": 10481,
           "messages": "on",
           "signals": "on"
         }
       },
       "connection.alive": {
-        "summary": "Every 15 seconds.",
+        "summary": "You have everything up to this number.",
         "value": {
           "type": "connection.alive",
           "at": "2026-12-01T14:00:00.000Z",
-          "number": 10481,
+          "number": 10482,
           "messages": "on",
           "signals": "on"
         }
@@ -5651,7 +5675,7 @@
       },
       "membership_required": {
         "summary": "This needs an active membership",
-        "description": "A live key only works with VIP and a payment on record. `reason` says what is missing.",
+        "description": "A live key only works with a membership that has a payment on record. `reason` says what is missing.",
         "x-what-to-do": "It depends on `reason`: follow `what_to_do` in the answer. A test key works without a membership.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#membership_required",
@@ -5659,7 +5683,7 @@
           "status": 403,
           "code": "membership_required",
           "reason": "ended",
-          "detail": "Your VIP ended on 29 November 2026, so this key can't read real messages and signals.",
+          "detail": "Your membership ended on 29 November 2026, so this key can't read real messages and signals.",
           "what_to_do": "Renew at https://axioncrypto.net/membership. The same key then works within two minutes. Your test key still works.",
           "retry": false,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -5759,7 +5783,7 @@
       },
       "too_many_connections": {
         "summary": "Too many connections",
-        "description": "A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code and `retry: false`.",
+        "description": "A key opened more than ten streams within a minute. Two can be open at the same time; one more closes the oldest, with this code.",
         "x-what-to-do": "Wait `retry_after` seconds. After a lost connection, wait one second before the next attempt and twice as long after every failure, up to 30 seconds.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#too_many_connections",
@@ -5840,14 +5864,14 @@
       "api_off": {
         "summary": "The API is switched off",
         "description": "Axion has switched the API off for now.",
-        "x-what-to-do": "Try again later. `/v1/status` shows when it is back.",
+        "x-what-to-do": "Try again later and go on after the last event you handled. `/v1/status` shows when it is back.",
         "value": {
           "type": "https://docs.axioncrypto.net/errors#api_off",
           "title": "The API is switched off",
           "status": 503,
           "code": "api_off",
           "detail": "Axion has switched the API off for now.",
-          "what_to_do": "Try again later. `/v1/status` shows when it is back.",
+          "what_to_do": "Try again later and go on after the last event you handled. `/v1/status` shows when it is back.",
           "retry": true,
           "retry_after": 60,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
@@ -5866,6 +5890,22 @@
           "what_to_do": "Try again in 3 seconds. `/v1/status` shows when it works again.",
           "retry": true,
           "retry_after": 3,
+          "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
+        }
+      },
+      "image_not_ready": {
+        "summary": "This picture isn't here yet",
+        "description": "Axion hasn't received this picture from Discord yet.",
+        "x-what-to-do": "Try again in `retry_after` seconds.",
+        "value": {
+          "type": "https://docs.axioncrypto.net/errors#image_not_ready",
+          "title": "This picture isn't here yet",
+          "status": 503,
+          "code": "image_not_ready",
+          "detail": "Axion hasn't received this picture from Discord yet.",
+          "what_to_do": "Try again in 5 seconds.",
+          "retry": true,
+          "retry_after": 5,
           "request_id": "5b0f6c1e-8a43-4d0e-9c57-2f1f7a6be310"
         }
       },

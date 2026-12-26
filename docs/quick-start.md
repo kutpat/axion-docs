@@ -106,4 +106,4 @@ What I want the program to do:
 
 ## Switch to the real ones
 
-Make a live key in the same place and put it into the same environment variable. Your program stays as it is. The two keys count their events separately, so don't use the last number of one with the other.
+Make a live key in the same place and put it into the same environment variable. The code of your program stays as it is. Let it start empty, though: the last number and everything else it saved belong to the test key.
