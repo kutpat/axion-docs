@@ -1,0 +1,32 @@
+name: Follow the API
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python tools/build.py https://api.axioncrypto.net/v1/openapi.json
+      - run: python tools/check.py
+      - name: Keep what changed
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Take over the API's new description"
+          git push
+      # GitHub stops a timer after 60 quiet days unless somebody turns it on again.
+      - run: gh workflow enable follow-the-api.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
